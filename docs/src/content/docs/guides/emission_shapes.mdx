@@ -1,0 +1,319 @@
+---
+title: Emission Shapes
+description: Custom shape guide
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+![Emitter Shapes](../../../assets/shapes.gif)
+
+___
+
+The [Shape](../../api/emitter#shape) property of [Emitters](../../api/emitter) can be set to a custom function, making it possible to create shapes other than the standard Box, Cylinder, Disc, and Sphere options of [Enum.ParticleEmitterShape](https://create.roblox.com/docs/en-us/reference/engine/enums/ParticleEmitterShape).
+
+Custom Shape functions accept the following parameters and return the following values:
+
+| Parameter | Type | Description |
+|---|---|---|
+| size | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) | The emitter's size (adjusted to account for [EmissionDirection](../../api/emitter#emissiondirection)). |
+| style | [Enum.ParticleEmitterShapeStyle](https://create.roblox.com/docs/en-us/reference/engine/enums/ParticleEmitterShapeStyle) | The ShapeStyle of the emitter. |
+| partial | number | The ShapePartial of the emitter.
+
+| Returns | Description |
+|---|---|
+| [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) | A CFrame offset from the center of the emitter. |
+
+A few things to note when using custom shape functions:
+- [ShapeInOut](../../api/emitter#shapeinout) and [EmissionDirection](../../api/emitter#emissiondirection) are automatically handled by Prisma, so you do not need to account for these properties in your function.
+                - Specifically, if EmissionDirection is set to a value other than `Top`, the size vector will be rearranged to match.
+- [ShapeStyle](../../api/emitter#shapestyle) and [ShapePartial](../../api/emitter#shapepartial) are *not* handled automatically and will need to be manually implemented in your function.
+                - This is optional. The custom shape will function, just without support for whichever properties you choose not to implement.
+
+## Examples
+
+___
+
+### Default Shapes
+
+___
+
+The logic that Prisma uses for default emitter shapes follows the same rules that custom shapes functions do, so they can be used as a reference for creating your own:
+
+<Tabs>
+
+<TabItem label="Cylinder">
+
+```luau
+const YZ_AXIS = Vector3.new(0, 1, 1)
+const BASE_EMISSION_ANGLE = CFrame.Angles(math.rad(-90), 0, 0)
+
+local random = Random.new()
+
+local function cylinderShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local halfSize = size / 2
+    local exp = 3 + (1 - 3) * partial
+    local depth = random:NextNumber() ^ exp
+    local radius = 1 + (partial - 1) * depth
+    
+    if style == Enum.ParticleEmitterShapeStyle.Volume then
+        radius *= math.sqrt(random:NextNumber())
+    end
+    
+    local angle = random:NextNumber(0, 2 * math.pi)
+    local position = Vector3.new(
+        size.X * (depth - 0.5),
+        math.cos(angle) * radius * halfSize.Y,
+        math.sin(angle) * radius * halfSize.Z
+    )
+    
+    return CFrame.lookAlong(position, position * YZ_AXIS) * BASE_EMISSION_ANGLE
+end
+```
+
+</TabItem>
+
+<TabItem label="Disc">
+
+```luau
+local random = Random.new()
+
+local function discShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local halfSize = size / 2
+    local angle = random:NextNumber(0, 2 * math.pi)
+    local alpha = math.sqrt(random:NextNumber(1 - math.sqrt(partial), 1))
+    local depth = if style == Enum.ParticleEmitterShapeStyle.Volume then random:NextNumber(-halfSize.Y, halfSize.Y) else halfSize.Y
+    
+    local position = Vector3.new(
+        alpha * math.cos(angle) * halfSize.X,
+        depth,
+        alpha * math.sin(angle) * halfSize.Z
+    )
+    
+    offset = CFrame.lookAlong(position, alpha * Vector3.new(1, 0, 1))
+end
+```
+
+</TabItem>
+
+<TabItem label="Sphere">
+
+```luau
+const BASE_EMISSION_ANGLE = CFrame.Angles(math.rad(-90), 0, 0)
+
+local random = Random.new()
+
+local function sphereShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local halfSize = size / 2
+    local spread = math.rad(180 * partial)
+    local z = 1 - random:NextNumber() * (1 - math.cos(spread))
+    local radius = math.sqrt(1 - z * z)
+    local theta = 2 * math.pi * random:NextNumber()
+    local unit = Vector3.new(radius * math.cos(theta), z, radius * math.sin(theta))
+    local alpha = if style == Enum.ParticleEmitterShapeStyle.Volume then random:NextNumber() ^ (1 / 3) else 1
+    
+    offset = CFrame.lookAlong(unit * halfSize * alpha, unit) * BASE_EMISSION_ANGLE
+end
+```
+
+</TabItem>
+
+<TabItem label="Box">
+
+```luau
+const UNIT_VECTORS = {Vector3.xAxis, Vector3.yAxis, Vector3.zAxis}
+
+local random = Random.new()
+
+local function boxShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local halfSize = size / 2
+    local isVolume = style == Enum.ParticleEmitterShapeStyle.Volume
+    local minSize = Vector3.zero
+    
+    if partial < 1 then
+        local factor = 1 - partial
+        minSize = halfSize * factor
+        
+        local surfaces
+        
+        if isVolume then
+            surfaces = {
+                (size.Z * size.Y) ^ factor,
+                (size.X * size.Z) ^ factor,
+                (size.X * size.Y) ^ factor
+            }
+        else
+            surfaces = {size.X, 0, size.Z}
+        end
+        
+        local totalWeight = surfaces[1] + surfaces[2] + surfaces[3]
+        local randomWeight = random:NextNumber(0, totalWeight)
+        local unit: Vector3
+        
+        for i, weight in surfaces do
+            if randomWeight <= weight then
+                unit = UNIT_VECTORS[i]
+                break
+            else
+                randomWeight -= weight
+            end
+        end
+        
+        minSize = Vector3.new(
+            if unit.X == 0 then 0 else minSize.X,
+            if unit.Y == 0 then 0 else minSize.Y,
+            if unit.Z == 0 then 0 else minSize.Z
+        )
+    end
+    
+    return CFrame.new(
+        random:NextNumber(minSize.X, halfSize.X) * ((random:NextInteger(0, 1) * 2) - 1),
+        if isVolume then random:NextNumber(minSize.Y, halfSize.Y) * ((random:NextInteger(0, 1) * 2) - 1) else halfSize.Y,
+        random:NextNumber(minSize.Z, halfSize.Z) * ((random:NextInteger(0, 1) * 2) - 1)
+    )
+end
+```
+
+</TabItem>
+
+</Tabs>
+
+### Polygon, Star, Flower
+
+___
+
+The [Demo Place](../../reference/demo) contains examples of polygon, star, and flower emission shapes. Simplified versions of their scripts are shown below:
+
+<Tabs>
+
+<TabItem label="Polygon">
+
+```luau
+const MIN_DIST_MULT = 0.5
+
+local random = Random.new()
+
+local sides = 5
+
+local function polygonShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local deg = random:NextNumber(0, 360)
+    local freq = 360 / sides
+    local ratio = deg / freq
+    
+    local halfSize = size / 2
+    local partialFactor = math.sqrt(random:NextNumber(1 - math.sqrt(partial), 1))
+    
+    local min = math.floor(ratio) * freq
+    local minRad = math.rad(min)
+    local minPos = Vector3.new(math.cos(minRad), 0, math.sin(minRad))
+    
+    local max = math.ceil(ratio) * freq
+    local maxRad = math.rad(max)
+    local maxPos = Vector3.new(math.cos(maxRad), 0, math.sin(maxRad))
+    
+    local midPos = minPos:Lerp(maxPos, deg % freq / freq) * halfSize * partialFactor
+    return CFrame.lookAlong(midPos, midPos)
+end
+
+local polygonEmitter = Prisma.CreateEmitter({
+    EmitterCFrame = CFrame.new(0, 10, 0),
+    EmitterSize = Vector3.one * 8,
+    Size = Vector3.one * 0.25,
+    Speed = 0,
+    Lifetime = .5,
+    Rate = 200,
+    Shape = polygonShape,
+    ShapePartial = 0,
+})
+```
+
+</TabItem>
+
+<TabItem label="Star">
+
+```luau
+const MIN_DIST_MULT = 0.5
+
+local random = Random.new()
+
+local sides = 5
+
+local function starShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local deg = random:NextNumber(0, 360)
+    local freq = 360 / (sides * 2)
+    local ratio = deg / freq
+    
+    local alpha = deg % freq / freq
+    local halfSize = size / 2
+    local partialFactor = math.sqrt(random:NextNumber(1 - math.sqrt(partial), 1))
+    
+    local min = math.floor(ratio) * freq
+    local minRad = math.rad(min)
+    local minPos = Vector3.new(math.cos(minRad), 0, math.sin(minRad))
+    
+    local max = math.ceil(ratio) * freq
+    local maxRad = math.rad(max)
+    local maxPos = Vector3.new(math.cos(maxRad), 0, math.sin(maxRad))
+    
+    if math.floor(ratio) % 2 == 1 then
+        minPos *= MIN_DIST_MULT
+    else
+        maxPos *= MIN_DIST_MULT
+    end
+    
+    local midPos = minPos:Lerp(maxPos, alpha) * halfSize * partialFactor
+    return CFrame.lookAlong(midPos, midPos)
+end
+
+local starEmitter = Prisma.CreateEmitter({
+    EmitterCFrame = CFrame.new(0, 10, 0),
+    EmitterSize = Vector3.one * 8,
+    Size = Vector3.one * 0.25,
+    Speed = 0,
+    Lifetime = .5,
+    Rate = 200,
+    Shape = starShape,
+    ShapePartial = 0,
+})
+```
+
+</TabItem>
+
+<TabItem label="Flower">
+
+```luau
+const MIN_DIST_MULT = 0.5
+
+local random = Random.new()
+
+local sides = 5
+
+local function flowerShape(size: Vector3, style: Enum.ParticleEmitterShapeStyle, partial: number): CFrame
+    local freq = 360 / sides
+    local deg = random:NextNumber(0, 360)
+    local mult = math.abs(deg / freq % 1 - 0.5) + 0.5
+    
+    local halfSize = size / 2
+    local partialFactor = math.sqrt(random:NextNumber(1 - math.sqrt(partial), 1))
+    local rad = math.rad(deg)
+    
+    local position = Vector3.new(math.cos(rad), 0, math.sin(rad)) * halfSize * partialFactor * mult
+    return CFrame.lookAlong(position, position)
+end
+
+local flowerEmitter = Prisma.CreateEmitter({
+    EmitterCFrame = CFrame.new(0, 10, 0),
+    EmitterSize = Vector3.one * 8,
+    Size = Vector3.one * 0.25,
+    Speed = 0,
+    Lifetime = .5,
+    Rate = 200,
+    Shape = flowerShape,
+    ShapePartial = 0,
+})
+```
+
+</TabItem>
+
+</Tabs>
+
+Note that these examples do not account for ShapeStyle, but could easily be extended to do so.

@@ -1,0 +1,80 @@
+---
+title: Using Forces
+description: Force object guide
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+![Forces Demonstration](../../../assets/forces.gif)
+___
+
+[Forces](../../api/forces), when applied to an [Emitter](../../api/emitter) or [Particle](../../api/particle), will accelerate it towards a target destination. This can be used to create effects such as fireflies that follow players, or particles which orbit a "core" part.
+
+Forces are applied using the [Emitter:AddForce](../../api/emitter#addforce) or [Particle:AddForce](../../api/particle#addforce) functions. The example below accelerates the emitter's current and future particles towards the world origin:
+
+```luau
+local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+
+-- Minimal force definition
+local force = emitter:AddForce({
+    Origin = Vector3.zero,
+})
+```
+
+If a force is no longer needed, it can be removed with the [Emitter:RemoveForce](../../api/emitter#removeforce) or [Particle:RemoveForce](../../api/particle#removeforce) functions:
+
+```luau
+emitter:RemoveForce(force)
+```
+
+## Examples
+
+___
+
+The [Demo Place](../../reference/demo) contains examples which use both types of forces to create stylized effects (see the models "HexEmitter" and "OrbitalEmitter"). Simplified versions of their scripts are shown below:
+
+<Tabs>
+
+<TabItem label="HexEmitter">
+
+```luau
+local adornee = workspace.EmitterPart
+
+local emitter = Prisma.CreateEmitter({
+    Adornee = adornee,
+    -- Emitter properties omitted
+})
+
+emitter:AddForce({
+    Origin = adornee,
+    Strength = 1000,
+    Radius = 10,
+    RadiusLimitEnabled = false,
+    EasingStyle = Enum.EasingStyle.Linear,
+    EasingDirection = Enum.EasingDirection.In,
+})
+```
+
+</TabItem>
+
+
+<TabItem label="OrbitalEmitter">
+
+```luau
+local adornee = workspace.EmitterPart
+
+local emitter = Prisma.CreateEmitter({
+    Adornee = adornee,
+    -- Emitter properties omitted
+})
+
+emitter:AddForce({
+    Origin = adornee,
+    Type = "Angular",
+    Strength = 5,
+})
+```
+
+</TabItem>
+
+</Tabs>

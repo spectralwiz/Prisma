@@ -12,6 +12,10 @@ export default defineConfig({
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/spectralwiz/prisma' }],
 			sidebar: [
 				{
+					label: 'Setup',
+					items: [{ autogenerate: { directory: 'setup' } }],
+				},
+				{
 					label: 'API',
 					items: [
 						{ label: 'Types', slug: 'api/types' },
@@ -23,9 +27,11 @@ export default defineConfig({
 				},
 				{
 					label: 'Guides',
-					items: [
-						{ label: 'Example Guide', slug: 'guides/example' },
-					],
+					items: [{ autogenerate: { directory: 'guides' } }],
+				},
+				{
+					label: 'Reference',
+					items: [{ autogenerate: { directory: 'reference' } }],
 				},
 			],
 			customCss: [

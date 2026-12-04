@@ -1,6 +1,9 @@
 :root {
-	--sl-text-3xl: 1.75rem;
-	--sl-text-4xl: 2rem;
-	--sl-text-5xl: 2.5rem;
-	--sl-text-6xl: 3rem;
+	--sl-text-base: 1rem; /* 16px */
+	--sl-text-lg: 1.125rem;
+	--sl-text-xl: 1.25rem;
+	--sl-text-3xl: 1.4rem;
+	--sl-text-4xl: 1.8rem;
+	--sl-text-5xl: 2.25rem;
+	--sl-text-6xl: 2.5rem;
 }

@@ -1,0 +1,252 @@
+---
+title: Custom Update Logic
+description: OnUpdate & OnVisualUpdate usage guide
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+![OnUpdate & OnVisualUpdate Demonstration](../../../assets/updatefunctions.gif)
+
+___
+
+The [OnUpdate](../../api/emitter#onupdate) and [OnVisualUpdate](../../api/emitter#onvisualupdate) properties of [Emitters](../../api/emitter) and [Particles](../../api/particle) allow overriding Prisma's standard particle behavior with your own custom logic. This can be used to implement entirely new particle functionality such as applying random noise to properties, altering properties based on proximity to another part, creating "trails" of particles that follow each other, and much more.
+
+### OnUpdate
+
+A custom OnUpdate callback will run every time the particle's simulation is updated. The frequency of updates varies based on the particle's performance settings, but will occur even if the particle is culled.
+
+OnUpdate callbacks accept the following parameters and return values:
+
+| Parameter | Type | Description |
+|---|---|---|
+| particle | [Particle](../../api/particle) | The particle object being updated. |
+| cframe | [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) | The new CFrame of the particle. |
+| velocity | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) | The new velocity of the particle. |
+| size | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) \| number? | The new size of the particle (if [Particle.Size](../../api/particleparticle#size) is defined), represented as a Vector3 for BasePart particles and a `number` otherwise.
+
+| Returns | Description |
+|---|---|
+| [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame)? | Overrides the new CFrame of the particle if defined. |
+| [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3)? | Overrides the new velocity of the particle if defined. |
+| [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) \| number? | Overrides the new size of the particle if defined. |
+
+Custom functions do *not* need to return all three of the listed values; For example, to only override velocity while retaining cframe and size, return (nil, Vector3, nil):
+
+```luau
+local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+local otherPart = workspace.Part
+
+emitter.OnUpdate = function(particle, cframe, velocity, size)
+    -- Always move towards otherPart
+    local newVelocity = (otherPart.Position - particle.Position).Unit * velocity.Magnitude
+    return nil, newVelocity, nil
+end
+```
+
+### OnVisualUpdate
+
+A custom OnVisualUpdate callback runs when a visual update occurs for the particle (which is skipped while the particle is culled, but can be forced by calling [Particle:VisualUpdate](../../api/particle#visualupdate) in a script).
+
+OnVisualUpdate callbacks accept the following parameters and return values:
+
+| Parameter | Type | Description |
+|---|---|---|
+| particle | [Particle](../../api/particle) | The particle object being updated. |
+| color | [Color3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Color3)? | The new color of the particle (if [Particle.Color](../../api/particle#color) is defined). |
+| reflectance | number? | The new reflectance of the particle (if [Particle.Reflectance](../../api/particle#reflectance) is defined). |
+| transparency | number? | The new transparency of the particle (if [Particle.Transparency](../../api/particle#transparency) is defined). |
+
+| Returns | Description |
+|---|---|
+| [Color3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Color3)? | Overrides the new color of the particle if defined. |
+| number? | Overrides the new reflectance of the particle if defined. |
+| number? | Overrides the new transparency of the particle if defined. |
+
+As with OnUpdate, this function only needs to return values that should be overidden. For example, return (nil, nil, number) to only overwrite transparency.
+
+## Examples
+
+The [Demo Place](../../reference/demo) contains several examples of how custom update callbacks can be used. Samples of the scripts are shown below:
+
+<Tabs>
+
+<TabItem label="NoiseEmitter">
+
+```luau
+const Prisma = require("@game/ReplicatedStorage/Prisma")
+
+local random = Random.new()
+
+local emitter = Prisma.CreateEmitter({
+    Template = bubbleParticle,
+    Adornee = emitterPart,
+    Rate = 10,
+    Lifetime = 1,
+    Size = 1,
+    Speed = 10
+})
+
+emitter.ParticleAdded:Connect(function(particle)
+    local x, y, z = random:NextNumber(0, 256), random:NextNumber(0, 256), random:NextNumber(0, 256)
+    local lastOffset = Vector3.new()
+    
+    particle.OnUpdate = function(_, cframe, velocity, size)
+        local elapsed = particle.ElapsedTime
+        local sizeNoise = math.noise(x + elapsed * 5)
+        local offsetNoise = Vector3.new(
+            math.noise(x + elapsed * 2) * 2,
+            math.noise(y + elapsed * 2) * 2,
+            math.noise(z + elapsed * 2) * 2
+        )
+        
+        local offset = cframe - lastOffset + offsetNoise
+        lastOffset = offsetNoise
+        
+        return offset, nil, size + sizeNoise
+    end
+end)
+
+```
+
+</TabItem>
+
+<TabItem label="HeatEmitter">
+
+```luau
+const Prisma = require("@game/ReplicatedStorage/Prisma")
+const Utils = require("@game/ReplicatedStorage/Prisma/Utility/Utils")
+
+const MAX_DISTANCE = 8
+
+local colorSequence = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(233, 62, 58)),
+    ColorSequenceKeypoint.new(0.25, Color3.fromRGB(237, 104, 60)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(243, 144, 63)),
+    ColorSequenceKeypoint.new(0.75, Color3.fromRGB(253, 199, 12)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 243, 59)),
+})
+
+local emitter = Prisma.CreateEmitter({
+    Template = heatParticle,
+    Adornee = emitterPart,
+    Rate = 10,
+    Lifetime = 4,
+    Size = 0.5,
+    Speed = 5,
+})
+
+emitter.ParticleAdded:Connect(function(particle)
+    local light = particle.Instance.PointLight
+    
+    -- Setting color and transparency based on distance from heat source
+    particle.OnVisualUpdate = function(_, color)
+        local distAlpha = math.clamp((particle.Position - heatSource.Position).Magnitude / MAX_DISTANCE, 0, 1)
+        local color = Utils.PointOnColorSequence(colorSequence, 1 - distAlpha)
+        light.Color = color
+        local transparency = math.lerp(0, 0.75, distAlpha)
+        
+        return color, nil, transparency
+    end
+    
+    -- Resetting modified descendant properties is important if the particle is reused by other emitters!
+    particle.Destroyed:Connect(function()
+        light.Color = heatParticle.PointLight.Color
+    end)
+end)
+```
+
+</TabItem>
+
+<TabItem label="TrailEmitter">
+
+```luau
+const Prisma = require("@game/ReplicatedStorage/Prisma")
+const Types = require("@game/ReplicatedStorage/Prisma/Types")
+
+const TRAIL_DELAY = 0.1
+const SNAPSHOTS_PER_SECOND = 1 / TRAIL_DELAY
+
+local random = Random.new()
+
+local emitter = Prisma.CreateEmitter({
+    Template = trailParticle,
+    Adornee = emitterPart,
+    Rate = 2,
+    Lifetime = 3,
+    Size = 1,
+    Speed = 15,
+    Color = BrickColor.new("Cool yellow").Color,
+    Transparency = NumberSequence.new(0, 1),
+    SpreadAngle = Vector2.new(45, 45),
+    Drag = 0.5,
+})
+
+emitter:AddForce({
+    Origin = target,
+    Type = "Angular",
+    Strength = 1,
+})
+
+local subConfig: Types.EmitterConfig = {
+    Amount = 5,
+    Template = ReplicatedStorage.Particles.TrailParticle,
+    Lifetime = emitter.Lifetime,
+    Size = 0.5,
+    Speed = 0,
+    Transparency = NumberSequence.new(0, 1),
+}
+
+emitter.ParticleAdded:Connect(function(particle)
+    local snapshots = {[0] = {0, particle.CFrame}}
+    local subParticles = Prisma.Emit(subConfig, particle.CFrame)
+    
+    for _, subParticle in subParticles do
+        local spark = subParticle.Instance.Attachment.ParticleEmitter
+        spark.Transparency = emitter.Transparency
+        spark.Lifetime = NumberRange.new(emitter.Lifetime)
+        -- spark:Emit(1)
+        
+        subParticle.Destroyed:Connect(function()
+            spark:Clear()
+        end)
+    end
+    
+    particle.OnUpdate = function(_, cframe, velocity, size)
+        local elapsed = particle.ElapsedTime
+        local index = math.floor(elapsed * SNAPSHOTS_PER_SECOND)
+        
+        if not snapshots[index] then
+            snapshots[index] = {elapsed, cframe}
+        end
+        
+        for n, subParticle in subParticles do
+            local t = math.max(elapsed - n * TRAIL_DELAY, 0)
+            
+            for i, snapshot in snapshots do
+                local snapTime = snapshot[1]
+                
+                if snapTime <= t then
+                    local nextSnapshot = snapshots[i + 1]
+                    local nextTime = nextSnapshot and nextSnapshot[1]
+                    
+                    if nextTime and nextTime > t then
+                        local alpha = (t - snapTime) / (nextTime - snapTime)
+                        subParticle.CFrame = snapshot[2]:Lerp(nextSnapshot[2], alpha)
+                    end
+                end
+            end
+        end
+    end
+    
+    particle.Destroyed:Connect(function()
+        for _, subParticle in subParticles do
+            subParticle:Destroy()
+        end
+    end)
+end)
+
+```
+
+</TabItem>
+
+</Tabs>
