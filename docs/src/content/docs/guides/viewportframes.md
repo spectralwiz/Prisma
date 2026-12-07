@@ -18,7 +18,7 @@ local billboardGui = script.Parent
 local viewportFrame = billboardGui.ViewportFrame
 
 -- Set on creation
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     EmitterCFrame = CFrame.new(),
     Directory = viewportFrame
 })

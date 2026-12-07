@@ -13,7 +13,7 @@ ___
 Forces are applied using the [Emitter:AddForce](../../api/emitter#addforce) or [Particle:AddForce](../../api/particle#addforce) functions. The example below accelerates the emitter's current and future particles towards the world origin:
 
 ```luau
-local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+local emitter = Prisma.newEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
 
 -- Minimal force definition
 local force = emitter:AddForce({
@@ -40,14 +40,14 @@ The [Demo Place](../../reference/demo) contains examples which use both types of
 ```luau
 local adornee = workspace.EmitterPart
 
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Adornee = adornee,
     -- Emitter properties omitted
 })
 
 emitter:AddForce({
     Origin = adornee,
-    Strength = 1000,
+	Strength = NumberSequence.new(1000, 0),
     Radius = 10,
     RadiusLimitEnabled = false,
     EasingStyle = Enum.EasingStyle.Linear,
@@ -63,7 +63,7 @@ emitter:AddForce({
 ```luau
 local adornee = workspace.EmitterPart
 
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Adornee = adornee,
     -- Emitter properties omitted
 })

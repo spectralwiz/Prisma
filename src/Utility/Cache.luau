@@ -55,13 +55,13 @@ end
 	Fetches an instance from the Cache, or creates a new one if all instances are in use.
 ]=]
 function Cache.GetInstance(self: Cache): Instance
-	local instance = table.remove(self._FreeInstances, 1) or self._Template:Clone()
+	local instance = table.remove(self._FreeInstances, #self._FreeInstances) or self._Template:Clone()
+	self._Instances[instance] = true
 	
 	if not instance.Parent then
 		instance.Parent = self.Folder
 	end
 	
-	self._Instances[instance] = true
 	return instance
 end
 

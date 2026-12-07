@@ -106,7 +106,7 @@ A read-only property representing the amount of time, in seconds, that the parti
 Particle.Emitter: Emitter?
 ```
 
-A read-only property referencing the [Emitter](../emitter) that the particle originated from, if it was created by an emitter.
+A read-only property referencing the [Emitter](../emitter) that the particle originated from, if it was created by one.
 
 ### Id
 
@@ -122,7 +122,7 @@ A read-only property representing the unique ID of the particle.
 Particle.Instance: BasePart | Model | Attachment
 ```
 
-The actual world instance that the particle is associated with and its properties are applied to.
+Read-only property referencing the instance that the particle object is associated with and its properties are applied to.
 
 ### Lifetime
 
@@ -216,6 +216,8 @@ If [LockedToPart](#lockedtopart) is `true`, this property defines whether the pa
 Particle.LookAngle: CFrame
 ```
 
+A rotational offset added to the target rotation of the particle when [FaceVelocity](#facevelocity) or [LookAt](#lookat) are defined. This can be used to adjust how the particle 'looks' towards its target. Defaults to [CFrame.new](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame#new).
+
 ### LockedToPart
 
 ```luau
@@ -232,8 +234,6 @@ Particle.LookAt: BasePart | Attachment | Camera | CFrame | Vector3?
 
 Defines a target for the particle to track, rotating to face towards it. If set to a CFrame or Vector3, will face that position. If set to a valid instance type, will follow the instance as it moves. Overrides [RotSpeed](#rotspeed) if set.
 
-An optional CFrame rotation added to the target rotation of the particle when [FaceVelocity](#facevelocity) or [LookAt](#lookat) are defined. This can be used to adjust how the particle 'looks' towards its target. Defaults to [CFrame.new](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame#new).
-
 ### LookStrength
 
 ```luau
@@ -241,6 +241,20 @@ Particle.LookStrength: number
 ```
 
 A multiplier to how quickly the particle turns to face its target when [LookAt](#lookat) is defined. Defaults to `1`.
+
+### OnTransform
+
+```luau
+Particle.OnTransform: ((self: Particle, cframe: CFrame) -> CFrame?)?
+```
+
+An optional callback function to be run when the [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) of the particle's [Instance](#instance) is modified (by automatic updates or [MoveTo](#moveto)). The function receives the particle and the expected [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) as parameters and can return an "override" CFrame to set instead.
+
+See [Custom Update Logic](../../guides/update_functions) for a tutorial with examples.
+
+:::note
+Returning a CFrame that is very far away from [Particle.CFrame](#cframe) may cause the particle to be culled incorrectly and return false positives/negatives from spatial query functions.
+:::
 
 ### OnUpdate
 
@@ -523,7 +537,7 @@ Fired when the particle collides with a surface (if [CollisionsEnabled](#collisi
 ### Destroyed
 
 ```luau
-Particle.Collided: Signal<>
+Particle.Destroyed: Signal<>
 ```
 
 Fires when the particle is destroyed.

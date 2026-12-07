@@ -14,10 +14,10 @@ ___
 ### ApplyAt
 
 ```luau
-Force:ApplyAt(position: Vector3, velocity: Vector3, acceleration: Vector3, deltaTime: number): (Vector3, Vector3)
+Force:ApplyAt(position: Vector3, velocity: Vector3, acceleration: Vector3, deltaTime: number, alpha: number): (Vector3, Vector3)
 ```
 
-Given a starting position and delta time, transforms the initial velocity and acceleration based on the force configuration, returning new values for both.
+Transforms the initial velocity and acceleration based on the time parameters and force configuration, returning a new position and acceleration.
 
 Particle updates handle force application automatically, so in most cases there is no need to call this method manually.
 
@@ -26,7 +26,8 @@ Particle updates handle force application automatically, so in most cases there 
 | position | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) | The position to apply the force from. |
 | velocity | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) | The initial velocity. |
 | acceleration | [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) | The initial acceleration. |
-| deltaTime | number | The amount of time to simulate.
+| deltaTime | number | The amount of time to simulate, in seconds.
+| alpha | number | A value 0-1 representing the progress through a particle's lifespan. |
 
 | Returns | Description |
 |---|---|
@@ -51,10 +52,14 @@ The direction in which [EasingStyle](#easingstyle) is applied. Defaults to [Enum
 Force.EasingStyle: Enum.EasingStyle | NumberSequence | ((alpha: number) -> number)?
 ```
 
-Controls how strongly the force is applied based on the force's [Radius](#radius) and the particle's distance from the [Origin](#origin). Can be one of multiple types:
+Controls how strongly the force is applied based on the force's [Radius](#radius) and the particle's distance from the [Origin](#origin). Defaults to `nil`.
+
+Can be one of multiple types:
+
 - [Enum.EasingStyle](https://create.roblox.com/docs/en-us/reference/engine/enums/EasingStyle): Uses an EasingStyle as the curve.
 - [NumberSequence](https://create.roblox.com/docs/en-us/reference/engine/datatypes/NumberSequence): Constructs a curve based on the sequence's points.
-- `function`: Accepts an `alpha` parameter (this being distance from the origin represented as a value 0-1, where 0 is at the origin and 1 is the maximum radius away when [EasingDirection](#easingdirection) is Out) and returns a new multiplier. This can be used to programmatically create easing styles.
+    - A keyframe time of `0` is at the [Origin](#origin) and `1` is at the maximum distance specified by [Radius](#radius) (when [EasingDirection](#easingdirection) is Out).
+- `function`: Accepts an `alpha` parameter, which is the distance from the origin represented as a number in range 0-1, where 0 is at the origin and 1 is at the maximum radius. This can be used to programmatically create easing styles.
 - `nil`: Always applies at full strength.
 
 ### Origin
@@ -89,10 +94,10 @@ Defaults to `false`.
 ### Strength
 
 ```luau
-Force.Strength: number
+Force.Strength: number | NumberSequence
 ```
 
-Multiplies how quickly the force accelerates the particle. Negative values will cause it to accelerate in the opposite direction. Defaults to `1`.
+Multiplies how quickly the force accelerates the particle, with negative values accelerating in the opposite direction instead. If set to a [NumberSequence](https://create.roblox.com/docs/en-us/reference/engine/datatypes/NumberSequence), will linearly interpolate over the sequence throughout the particle's lifespan. Defaults to `1`.
 
 ### Type
 

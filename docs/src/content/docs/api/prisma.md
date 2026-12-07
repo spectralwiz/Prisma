@@ -9,10 +9,10 @@ The Prisma module is the main controller of the particle system. It manages [Emi
 
 ___
 
-### CreateEmitter
+### newEmitter
 
 ```luau
-Prisma.CreateEmitter(config: EmitterConfig?): Emitter
+Prisma.newEmitter(config: EmitterConfig?): Emitter
 ```
 
 Returns a new [Emitter](../emitter), which automatically emits particles over time.
@@ -25,10 +25,10 @@ Returns a new [Emitter](../emitter), which automatically emits particles over ti
 |---|---|
 | [Emitter](./emitter) | The new Emitter object. |
 
-### CreateInstance
+### newInstance
 
 ```luau
-Prisma.CreateInstance(fullAttributes: boolean?): Folder
+Prisma.newInstance(fullAttributes: boolean?): Folder
 ```
 
 Creates a new instance with attributes and the [CollectionService](https://create.roblox.com/docs/en-us/reference/engine/classes/CollectionService) tag `"PrismaEmitter"`. Similarly to a 2D ParticleEmitter, this instance will automatically emit particles while parented to a [BasePart](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart) or [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/Attachment) which is a descendant of [workspace](https://create.roblox.com/docs/en-us/reference/engine/globals/RobloxGlobals#workspace) or a [ViewportFrame](https://create.roblox.com/docs/en-us/reference/engine/classes/ViewportFrame).

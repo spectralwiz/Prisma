@@ -7,6 +7,21 @@ description: Guide to Prisma setup
 
 ___
 
+### Roblox Model
+
+The Prisma module can be downloaded from the [Github Releases](https://github.com/spectralwiz/Prisma/releases) page or the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Insert the downloaded model anywhere within ReplicatedStorage.
+
+### Wally
+
+___
+
+If using wally, add the following dependency to your `wally.toml` file:
+
+```toml
+[dependencies]
+prisma = "spectralwiz/prisma@1.0.4"
+```
+
 ## Usage
 
 ___
@@ -23,10 +38,10 @@ This is required for Prisma to function, regardless of how you choose to create 
 
 ___
 
-Run the following script in the studio command bar (changing the require path as necessary) to generate a preset instance via [Prisma.CreateInstance](../../api/prisma#createinstance):
+Run the following script in the studio command bar (changing the require path as necessary) to generate a preset instance via [Prisma.newInstance](../../api/prisma#newInstance):
 
 ```luau
-require("@game/ReplicatedStorage/Prisma").CreateInstance().Parent = workspace
+require("@game/ReplicatedStorage/Prisma").newInstance().Parent = workspace
 ```
 
 Once created, set the instance's parent to a BasePart, Attachment, or Bone (in workspace or a ViewportFrame) and it will automatically emit particles at runtime:
@@ -46,9 +61,12 @@ ___
 The [Template](../../api/emitter#template) property functions as a base that your particles will be cloned from. It can be set to one of three instance types:
 
 - [BasePart](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): Any class of part, including [MeshParts](https://create.roblox.com/docs/en-us/reference/engine/classes/MeshPart). The most straightforward particle type.
+    - If the part has a [Bone](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone) child, the particle will be moved via [Bone.Transform](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone#Transform).
+        - This is faster than setting the part's CFrame, but requires the instance to be a MeshPart weighted to the bone.
 - [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model): A model containing multiple parts. Visual properties such as [Color](../../api/emitter#color) will affect all BaseParts within the model.
     - The model **must** have a defined PrimaryPart or Prisma will throw an error!
-    - Additionally, all parts must be welded together (ideally to the PrimaryPart) for the particle to move properly.
+    - Additionally, all parts must be connected (ideally to the PrimaryPart) via weld constraints or Motor6Ds for the particle to move properly.
+    - If the PrimaryPart has a [Bone](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone) child, the particle will be moved via [Bone.Transform](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone#Transform).
 - [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): An invisible point which GUIs or effects such as [Trails](https://create.roblox.com/docs/en-us/reference/engine/classes/Trail) can be parented to.
     - Visual properties such as [Color](../../api/emitter#color) have no effect by default and must be manually implemented using [OnVisualUpdate](../../api/emitter#onvisualupdate) with custom logic.
 
@@ -56,10 +74,10 @@ The [Template](../../api/emitter#template) property functions as a base that you
 
 ___
 
-Some customization options are only available via scripting. To create an emitter from a script, use the [Prisma.CreateEmitter](../../api/prisma#createemitter) constructor:
+Some customization options are only available via scripting. To create an emitter from a script, use the [Prisma.newEmitter](../../api/prisma#newEmitter) constructor:
 
 ```luau
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Adornee = workspace.Part,
     Lifetime = 1,
     Speed = NumberRange.new(10, 20)
@@ -69,7 +87,7 @@ local emitter = Prisma.CreateEmitter({
 You can also create emitters which are not attached to an instance by specifying [Emitter.EmitterCFrame](../../api/emitter#emittercframe) instead of an adornee:
 
 ```luau
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     EmitterCFrame = CFrame.new(0, 10, 0),
     EmitterSize = Vector3.new(10, 10, 10)
 })

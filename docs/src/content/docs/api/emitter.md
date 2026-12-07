@@ -277,6 +277,18 @@ Determines the initial rotation of particles. Defaults to [Vector3.zero](https:/
 
 If set to a [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3), all particles will have the same rotation. Can alternatively be set to an array representing the X, Y, and Z axes, with each value being either a number (for constant values) or a NumberRange (for randomized values within the given range).
 
+```luau
+-- All particles are rotated 90 degrees around the Y axis
+emitter.Rotation = Vector3.new(0, 90, 0)
+
+-- Randomize rotation within range (-360, 360) for all axes of each individual particle
+emitter.Rotation = {
+    NumberRange.new(-360, 360),
+    NumberRange.new(-360, 360),
+    NumberRange.new(-360, 360)
+}
+```
+
 ### RotSpeed
 
 ```luau
@@ -286,6 +298,7 @@ Emitter.RotSpeed: Vector3 | {number | NumberRange}
 Determines the rotation speed of particles. Defaults to [Vector3.zero](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3#zero).
 
 If set to a [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3), all particles will have the same rotation speed. Can alternatively be set to an array representing the X, Y, and Z axes, with each value being either a number (for constant values) or a NumberRange (for randomized values within the given range). 
+
 
 ### Shape
 
@@ -345,7 +358,19 @@ Determines the angles at which particles may randomly emit, in degrees. Defaults
 Emitter.Template: BasePart | Model | Attachment
 ```
 
-The instance which new particles are cloned from. Should only be modified via [SetTemplate()](#settemplate).
+The instance which new particles are cloned from. Should only be modified via [SetTemplate](#settemplate).
+
+It can be set to one of three instance types:
+
+- [BasePart](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): Any class of part, including [MeshParts](https://create.roblox.com/docs/en-us/reference/engine/classes/MeshPart). Default particle type.
+    - If the part has a [Bone](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone) child, the particle will be moved via [Bone.Transform](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone#Transform).
+        - This is faster than setting the part's CFrame, but requires the instance to be a MeshPart weighted to the bone.
+- [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model): A model containing multiple parts. Visual properties such as [Color](../../api/emitter#color) will affect all BaseParts within the model.
+    - The model **must** have a defined PrimaryPart.
+    - All parts must be welded together (ideally to the PrimaryPart) via weld constraints or Motor6Ds for the particle to move properly.
+    - If the PrimaryPart has a [Bone](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone) child, the particle will be moved via [Bone.Transform](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone#Transform).
+- [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): An invisible point which GUIs or effects such as [Trails](https://create.roblox.com/docs/en-us/reference/engine/classes/Trail) can be parented to.
+    - Visual properties such as [Color](../../api/emitter#color) have no effect by default and must be manually implemented by defining [OnVisualUpdate](../../api/emitter#onvisualupdate).
 
 ### VelocityInheritance
 
@@ -487,6 +512,20 @@ Emitter.LookStrength: number
 
 A multiplier to how quickly particles turn to face their target when [LookAt](#lookat) is defined. Defaults to `1`.
 
+### OnTransform
+
+```luau
+Emitter.OnTransform: ((particle: Particle, cframe: CFrame) -> CFrame?)?
+```
+
+An optional callback function to be run when the [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) of [Particle.Instance](../particle#instance) is modified (by automatic updates or [Particle:MoveTo](../particle#moveto)). The function receives the particle and the expected [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) as parameters and can return an "override" CFrame to set instead.
+
+See [Custom Update Logic](../../guides/update_functions) for a tutorial with examples.
+
+:::note
+Returning a CFrame that is very far away from [Particle.CFrame](../particle#cframe) may cause the particle to be culled incorrectly and return false positives/negatives from spatial query functions.
+:::
+
 ### OnUpdate
 
 ```luau
@@ -585,7 +624,7 @@ This property likewise accepts several formats:
 - `nil`: Will not modify size.
 
 ```luau title="Examples"
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     EmitterCFrame = CFrame.new(0, 10, 0)
 })
 
@@ -714,7 +753,7 @@ Fired after a new particle is created by the emitter.
 | particle | [Particle](../particle) | The created particle. |
 
 ```luau title="Example"
-local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+local emitter = Prisma.newEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
 
 emitter.ParticleAdded:Connect(function(particle)
     print(`Particle added: {particle}`)
@@ -734,7 +773,7 @@ Fired after a particle originating from this emitter is destroyed.
 | particle | [Particle](../particle) | The destroyed particle. |
 
 ```luau title="Example"
-local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+local emitter = Prisma.newEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
 
 emitter.ParticleRemoved:Connect(function(particle)
     print(`Particle removed: {particle}`)

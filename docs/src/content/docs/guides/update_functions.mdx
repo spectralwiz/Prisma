@@ -5,11 +5,11 @@ description: OnUpdate & OnVisualUpdate usage guide
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-![OnUpdate & OnVisualUpdate Demonstration](../../../assets/updatefunctions.gif)
+![Update Callback Demonstration](../../../assets/updatefunctions.gif)
 
 ___
 
-The [OnUpdate](../../api/emitter#onupdate) and [OnVisualUpdate](../../api/emitter#onvisualupdate) properties of [Emitters](../../api/emitter) and [Particles](../../api/particle) allow overriding Prisma's standard particle behavior with your own custom logic. This can be used to implement entirely new particle functionality such as applying random noise to properties, altering properties based on proximity to another part, creating "trails" of particles that follow each other, and much more.
+The [OnUpdate](../../api/emitter#onupdate), [OnVisualUpdate](../../api/emitter#onvisualupdate), and [OnTransform](../../api/emitter#ontransform) properties of [Emitters](../../api/emitter) and [Particles](../../api/particle) allow overriding Prisma's standard particle behavior with your own custom logic. This can be used to implement entirely new particle functionality such as applying random noise to properties, altering properties based on proximity to another part, creating "trails" of particles that follow each other, and much more.
 
 ### OnUpdate
 
@@ -33,7 +33,7 @@ OnUpdate callbacks accept the following parameters and return values:
 Custom functions do *not* need to return all three of the listed values; For example, to only override velocity while retaining cframe and size, return (nil, Vector3, nil):
 
 ```luau
-local emitter = Prisma.CreateEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
+local emitter = Prisma.newEmitter({EmitterCFrame = CFrame.new(0, 10, 0)})
 local otherPart = workspace.Part
 
 emitter.OnUpdate = function(particle, cframe, velocity, size)
@@ -64,6 +64,32 @@ OnVisualUpdate callbacks accept the following parameters and return values:
 
 As with OnUpdate, this function only needs to return values that should be overidden. For example, return (nil, nil, number) to only overwrite transparency.
 
+### OnTransform
+
+A custom OnTransform callback will run before the CFrame of the particle's instance is updated. The callback accepts the following parameters and return values:
+
+| Parameter | Type | Description |
+|---|---|---|
+| particle | [Particle](../../api/particle) | The particle object being updated. |
+| cframe | [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame) | The CFrame the instance is being set to. |
+
+| Returns | Description |
+|---|---|
+| [CFrame](https://create.roblox.com/docs/en-us/reference/engine/datatypes/CFrame)? | If defined, sets the instance's CFrame to this instead. |
+
+It should be noted that [Particle.CFrame](../particle#cframe) will still be set to the initial CFrame, *not* the override returned by the callback. Only the instance's CFrame is overridden.
+
+The main use case for this function is rounding a particle's visual position to the nearest increment for stylistic effects:
+
+```luau
+-- Round applied CFrame to the nearest stud
+OnTransform = function(self, cframe)
+    local pos = cframe.Position
+    local rounded = vector.create(math.round(pos.X), math.round(pos.Y), math.round(pos.Z))
+    return CFrame.new(rounded)
+end
+```
+
 ## Examples
 
 The [Demo Place](../../reference/demo) contains several examples of how custom update callbacks can be used. Samples of the scripts are shown below:
@@ -77,7 +103,7 @@ const Prisma = require("@game/ReplicatedStorage/Prisma")
 
 local random = Random.new()
 
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Template = bubbleParticle,
     Adornee = emitterPart,
     Rate = 10,
@@ -126,7 +152,7 @@ local colorSequence = ColorSequence.new({
     ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 243, 59)),
 })
 
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Template = heatParticle,
     Adornee = emitterPart,
     Rate = 10,
@@ -168,7 +194,7 @@ const SNAPSHOTS_PER_SECOND = 1 / TRAIL_DELAY
 
 local random = Random.new()
 
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     Template = trailParticle,
     Adornee = emitterPart,
     Rate = 2,
@@ -245,6 +271,31 @@ emitter.ParticleAdded:Connect(function(particle)
     end)
 end)
 
+```
+
+</TabItem>
+
+<TabItem label="GridSnowEmitter">
+
+```luau
+const Prisma = require("@game/ReplicatedStorage/Prisma")
+
+local snowEmitter = Prisma.newEmitter({
+    Adornee = emitterPart,
+    EmissionDirection = Enum.NormalId.Bottom,
+    Lifetime = 3,
+    Rate = 10,
+    Speed = 10,
+    SpreadAngle = Vector2.new(30, 30),
+    Color = Color3.fromRGB(255, 255, 255),
+    Size = Vector3.new(1, 0.4, 1)
+})
+
+snowEmitter.OnTransform = function(particle, cframe)
+    local pos = cframe.Position
+    local rounded = vector.create(math.round(pos.X), pos.Y, math.round(pos.Z))
+    return CFrame.new(rounded)
+end
 ```
 
 </TabItem>

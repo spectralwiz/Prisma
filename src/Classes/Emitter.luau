@@ -80,7 +80,7 @@ local random = Random.new()
 const Emitter = {}
 Emitter.__index = Emitter
 
---[=[ 
+--[=[
 	Returns a new Emitter, which automatically emits particles over time.
 ]=]
 function Emitter.new(config: Types.EmitterConfig?): Types.Emitter
@@ -157,7 +157,7 @@ function Emitter.fromInstance(instance: Instance): Types.Emitter
 		)
 	end
 	
-	local emitter = Emitter.new(config)
+	local emitter = Emitter.new(config :: Types.EmitterConfig)
 	
 	if not config.Directory then
 		emitter:SetDirectory(nil)
@@ -166,7 +166,7 @@ function Emitter.fromInstance(instance: Instance): Types.Emitter
 	return emitter
 end
 
---[=[ 
+--[=[
 	Emits particles a given number of times.
 ]=]
 function Emitter.Emit(self: Types.Emitter, particleCount: number?, _cframe: CFrame?, _size: Vector3?, _step: number?): {Types.Particle}
@@ -192,7 +192,7 @@ function Emitter.Emit(self: Types.Emitter, particleCount: number?, _cframe: CFra
 		
 		local offset = Emitter.GetEmissionOffset(self, size)
 		local emissionPoint = if self.IgnoreAdorneeRotation then offset + position else cframe * offset
-		local particle = Particle.new(emissionPoint, self :: Types.ParticleConfig)
+		local particle = Particle.new(emissionPoint, self :: Types.EmitterConfig)
 		table.insert(newParticles, particle)
 		
 		if getmetatable(self :: any) == Emitter then
@@ -209,14 +209,17 @@ function Emitter.Emit(self: Types.Emitter, particleCount: number?, _cframe: CFra
 		
 		if step ~= 0 then
 			particle:Update(step, true)
-			particle:VisualUpdate()
+			
+			if not particle._isDestroyed then
+				particle:VisualUpdate()
+			end
 		end
 	end
 	
 	return newParticles
 end
 
---[=[ 
+--[=[
 	Advances the emitter's simulation by the specified time in seconds, emitting new particles if enough time has elapsed.
 ]=]
 function Emitter.Update(self: Types.Emitter, deltaTime: number, _ignoreTimeScale: boolean?): ()
@@ -265,7 +268,7 @@ function Emitter.Update(self: Types.Emitter, deltaTime: number, _ignoreTimeScale
 	end
 end
 
---[=[ 
+--[=[
 	Destroys all particles that originate from this emitter.
 ]=]
 function Emitter.Clear(self: Types.Emitter): ()
@@ -274,7 +277,7 @@ function Emitter.Clear(self: Types.Emitter): ()
 	end
 end
 
---[=[ 
+--[=[
 	Returns a random CFrame offset for particle emission based on the emitter's shape properties.
 ]=]
 function Emitter.GetEmissionOffset(self: Types.Emitter, size: Vector3?): CFrame
@@ -434,7 +437,7 @@ function Emitter.ForEachParticleInRadius(self: Types.Emitter, position: Vector3,
 	end
 end
 
---[=[ 
+--[=[
 	Updates the location of the Folder where new particles are parented to. Setting to nil will prevent particle emission.
 ]=]
 function Emitter.SetDirectory(self: Types.Emitter, directory: Instance?): ()
@@ -460,7 +463,7 @@ function Emitter.SetDirectory(self: Types.Emitter, directory: Instance?): ()
 	end
 end
 
---[=[ 
+--[=[
 	Updates the instance that new particles are cloned from.
 ]=]
 function Emitter.SetTemplate(self: Types.Emitter, template: BasePart | Model | Attachment?): ()
@@ -469,7 +472,7 @@ function Emitter.SetTemplate(self: Types.Emitter, template: BasePart | Model | A
 	self:SetDirectory(self.Directory)
 end
 
---[=[ 
+--[=[
 	Adds a new force object to the emitter, which accelerates particles towards or away from a target location.
 	Note that emitter forces apply to both existing and future particles.
 ]=]
@@ -479,7 +482,7 @@ function Emitter.AddForce(self: Types.Emitter, config: Types.ForceConfig): Types
 	return force
 end
 
---[=[ 
+--[=[
 	Removes a force from the emitter, causing it to no longer affect particles.
 ]=]
 function Emitter.RemoveForce(self: Types.Emitter, force: Types.Force): ()
@@ -490,7 +493,7 @@ function Emitter.RemoveForce(self: Types.Emitter, force: Types.Force): ()
 	end
 end
 
---[=[ 
+--[=[
 	Destroys the emitter and all particles originating from it.
 ]=]
 function Emitter.Destroy(self: Types.Emitter): ()

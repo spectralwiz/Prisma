@@ -98,7 +98,7 @@ ___
 type ForceConfig = {
     Type: "Linear" | "Angular"?,
     Origin: BasePart | Vector3,
-    Strength: number?,
+    Strength: number | NumberSequence?,
     Radius: number?,
     RadiusLimitEnabled: boolean?,
     EasingStyle: Enum.EasingStyle | NumberSequence | ((alpha: number) -> number)?,

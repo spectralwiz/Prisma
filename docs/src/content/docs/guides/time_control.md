@@ -16,7 +16,7 @@ Particles are not guaranteed to retrace their exact path when moving in reverse.
 [Emitters](../../api/emitter) and [Particles](../../api/particle) include the [TimeScale](../../api/emitter#timescale) property, It is the simplest way to adjust the simulation speed of particles, and can be modified by simply setting it to any number:
 
 ```luau
-local emitter = Prisma.CreateEmitter({
+local emitter = Prisma.newEmitter({
     EmitterCFrame = CFrame.new(0, 10, 0),
     EmitterSize = Vector3.new(8, 8, 8),
     TimeScale = 1

@@ -65,12 +65,11 @@ Particle.__index = Particle
 --[=[ 
 	Returns a new Particle.
 ]=]
-function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Particle
-	config = config or {} :: Types.ParticleConfig
+function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Particle
+	config = config or {} :: Types.EmitterConfig
 	
 	local template = config.Template or particleTemplate
 	local class
-	local primaryPart
 	
 	if template:IsA("BasePart") then
 		class = "BasePart"
@@ -110,7 +109,7 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 		transparency = ConvertNumberSequence(transparency)
 	end
 	
-	local rotation: any = config.Rotation or Vector3.zero
+	local rotation = config.Rotation or Vector3.zero
 	
 	if typeof(rotation) == "table" then
 		rotation = Vector3.new(
@@ -155,7 +154,7 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 	elseif lookPos then
 		cframe = CFrame.lookAt(cframe.Position, lookPos) * lookAngle
 	else
-		cframe *= CFrame.fromEulerAnglesXYZ(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+		cframe *= CFrame.fromEulerAnglesXYZ(math.rad((rotation :: Vector3).X), math.rad((rotation :: Vector3).Y), math.rad((rotation :: Vector3).Z))
 	end
 	
 	local adornee = config.Adornee
@@ -208,15 +207,18 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 	local transparency0 = transparency and PointOnNumberSequence(transparency, 0)
 	local vectorSize, radius
 	local baseExtents, scale, originalProperties
+	local primaryPart, bone
 	
 	if class == "BasePart" then
 		vectorSize = size and GetSizeVectorAt(size, 0) or template.Size
 		radius = (vectorSize / 2).Magnitude
+		bone = instance:FindFirstChildOfClass("Bone")
 		
 		instance.Anchored = true
 		instance.CanCollide = false
 		instance.CanTouch = false
 		instance.CanQuery = false
+		instance.AudioCanCollide = false
 		instance.CastShadow = false
 		instance.Color = color0 or template.Color
 		instance.Reflectance = reflectance0 or template.Reflectance
@@ -230,6 +232,7 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 		baseExtents = vectorSize / scale
 		
 		primaryPart = instance.PrimaryPart
+		bone = primaryPart:FindFirstChildOfClass("Bone")
 		local hasJoints = #primaryPart:GetJoints() > 0
 		
 		if cache then
@@ -245,7 +248,11 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 			part.CanCollide = false
 			part.CanTouch = false
 			part.CanQuery = false
+			part.AudioCanCollide = false
 			part.CastShadow = false
+			
+			if bone and part == primaryPart then continue end
+			
 			part.Color = color0 or baseColor
 			part.Reflectance = reflectance0 or baseReflectance
 			part.Transparency = transparency0 or baseTransparency
@@ -299,6 +306,7 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 		Friction = config.Friction or 0,
 		CollisionParams = newParams,
 		
+		OnTransform = config.OnTransform,
 		OnUpdate = config.OnUpdate,
 		OnVisualUpdate = config.OnVisualUpdate,
 		Collided = Signal.new(),
@@ -313,6 +321,8 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 		ElapsedTime = 0,
 		
 		_Class = class,
+		_PrimaryPart = primaryPart,
+		_Bone = bone,
 		_Container = container,
 		_Cache = cache,
 		_Forces = {},
@@ -338,6 +348,14 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 		_isDestroyed = false
 	}, Particle) :: Types.Particle
 	
+	if bone then
+		if primaryPart then
+			instance:PivotTo(cframe)
+		end
+		
+		bone.WorldCFrame = CFrame.new()
+	end
+	
 	self:MoveTo(cframe)
 	
 	for _, trail: Trail in instance:QueryDescendants("Trail") do
@@ -361,25 +379,23 @@ function Particle.new(cframe: CFrame, config: Types.ParticleConfig): Types.Parti
 	return self
 end
 
---[=[ 
+--[=[
 	Moves the particle and its instance to the given CFrame.
 	This update is deferred and batched for performance, but will occur even if the particle is culled.
 ]=]
 function Particle.MoveTo(self: Types.Particle, cframe: CFrame): ()
 	if self._LastCFrame == cframe then return end
 	
+	local appliedCFrame = self.OnTransform and self:OnTransform(cframe) or cframe
 	local instance = self.Instance
-	local class = self._Class
 	
-	if class == "Attachment" then
-		instance.CFrame = cframe
+	if self._Bone then
+		self._Bone.Transform = appliedCFrame
+	elseif self._Class == "Attachment" then
+		instance.CFrame = appliedCFrame
 	else
-		local part = if class == "Model" then instance.PrimaryPart else instance
-
-		if part then
-			updates[part] = cframe
-		end
-
+		updates[self._PrimaryPart or instance] = appliedCFrame
+		
 		if not bulkUpdateThread then
 			bulkUpdateThread = task.defer(BulkUpdate)
 		end
@@ -394,7 +410,7 @@ function Particle.MoveTo(self: Types.Particle, cframe: CFrame): ()
 	end
 end
 
---[=[ 
+--[=[
 	Advances the particle's simulation by the specified time, in seconds.
 ]=]
 function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeScale: boolean?): ()
@@ -465,12 +481,12 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 	end
 	
 	for _, force in self._Forces do
-		velocity, acceleration = force:ApplyAt(cframe.Position, velocity, acceleration, step)
+		velocity, acceleration = force:ApplyAt(cframe.Position, velocity, acceleration, step, alpha)
 	end
 	
 	if emitter then
 		for _, force in emitter._Forces do
-			velocity, acceleration = force:ApplyAt(cframe.Position, velocity, acceleration, step)
+			velocity, acceleration = force:ApplyAt(cframe.Position, velocity, acceleration, step, alpha)
 		end
 	end
 	
@@ -553,6 +569,8 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 		self._LastCollisionRadius = collisionRadius
 	end
 	
+	-- Rotation
+	
 	local lookPos = self.LookAt and GetPosition(self.LookAt)
 	
 	if self.FaceVelocity then
@@ -628,7 +646,7 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 	self._VisualUpdateScheduled = true
 end
 
---[=[ 
+--[=[
 	Immediately applies visual properties such as Size and Color to the particle's Instance, even if it is currently culled.
 ]=]
 function Particle.VisualUpdate(self: Types.Particle): ()
@@ -660,7 +678,7 @@ function Particle.VisualUpdate(self: Types.Particle): ()
 	local transparency = self.Transparency and PointOnNumberSequence(self.Transparency, alpha)
 	
 	if self.OnVisualUpdate then
-		local newColor, newReflectance, newTransparency = self.OnVisualUpdate(self, color, reflectance, transparency)
+		local newColor, newReflectance, newTransparency = self:OnVisualUpdate(color, reflectance, transparency)
 		color = newColor or color
 		reflectance = newReflectance or reflectance
 		transparency = newTransparency or transparency
@@ -692,7 +710,7 @@ function Particle.VisualUpdate(self: Types.Particle): ()
 	end
 end
 
---[=[ 
+--[=[
 	Adds a new force object to the particle, accelerating it towards or away from a target location.
 ]=]
 function Particle.AddForce(self: Types.Particle, config: Types.ForceConfig): Types.Force
@@ -701,7 +719,7 @@ function Particle.AddForce(self: Types.Particle, config: Types.ForceConfig): Typ
 	return force
 end
 
---[=[ 
+--[=[
 	Removes a force from the Particle.
 ]=]
 function Particle.RemoveForce(self: Types.Particle, force: Types.Force): ()
@@ -712,7 +730,7 @@ function Particle.RemoveForce(self: Types.Particle, force: Types.Force): ()
 	end
 end
 
---[=[ 
+--[=[
 	Destroys the particle and fires removal events.
 ]=]
 function Particle.Destroy(self: Types.Particle): ()

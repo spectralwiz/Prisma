@@ -64,6 +64,8 @@ export type Emitter = {
 	Elasticity: number,
 	Friction: number,
 	
+	OnTransform: ((particle: Particle, cframe: CFrame) -> CFrame?)?,
+	
 	OnUpdate: ((
 		particle: Particle,
 		cframe: CFrame,
@@ -122,7 +124,65 @@ export type EmitterConfig = {
 	EmissionCullingEnabled: boolean?,
 	AdaptiveEmissionEnabled: boolean?,
 	MaxEmissionDistance: number?,
-} & ParticleConfig
+	
+	Color: Color3 | ColorSequence?,
+	Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
+	Reflectance: number | NumberSequence?,
+	Transparency: number | NumberSequence?,
+
+	Adornee: BasePart | Attachment | Bone?,
+	Directory: Instance?,
+	Template: BasePart | Model | Attachment?,
+	Lifetime: number?,
+
+	Speed: number | NumberRange?,
+	Rotation: Vector3 | {NumberRange}?,
+	RotSpeed: Vector3?,
+	SpreadAngle: Vector2?,
+
+	Acceleration: Vector3?,
+	FaceVelocity: boolean?,
+	LookAt: BasePart | Attachment | Camera | CFrame | Vector3?,
+	LookAngle: CFrame?,
+	LookStrength: number?,
+
+	Drag: number?,
+	RotDrag: number?,
+	LockedToPart: boolean?,
+	IgnoreAdorneeRotation: boolean?,
+	VelocityInheritance: number?,
+	WindAffectsDrag: boolean?,
+	GravityInfluence: number?,
+
+	CollisionsEnabled: boolean?,
+	CollisionParams: RaycastParams?,
+	Elasticity: number?,
+	Friction: number?,
+
+	OnTransform: ((self: Particle, cframe: CFrame) -> CFrame?)?,
+	
+	OnUpdate: ((
+		self: Particle,
+		cframe: CFrame,
+		velocity: Vector3,
+		size: Vector3 | number?
+		) -> (CFrame?, Vector3?, Vector3 | number?)
+	)?,
+	
+	OnVisualUpdate: ((
+		self: Particle,
+		color: Color3?,
+		reflectance: number?,
+		transparency: number?
+		) -> (Color3?, number?, number?)
+	)?,
+
+	ParticleCullingEnabled: boolean?,
+	AdaptiveFramerateEnabled: boolean?,
+	Framerate: number?,
+	CacheEnabled: boolean?,
+	[keyof<EmitterConfig>]: any,
+}
 
 export type Particle = {
 	MoveTo: (self: Particle, cframe: CFrame) -> (),
@@ -165,6 +225,8 @@ export type Particle = {
 	CollisionParams: RaycastParams?,
 	Elasticity: number,
 	Friction: number,
+
+	OnTransform: ((self: Particle, cframe: CFrame) -> CFrame?)?,
 	
 	OnUpdate: ((
 		self: Particle,
@@ -173,7 +235,7 @@ export type Particle = {
 		size: Vector3 | number?
 		) -> (CFrame?, Vector3?, Vector3 | number?)
 	)?,
-
+	
 	OnVisualUpdate: ((
 		self: Particle,
 		color: Color3?,
@@ -194,6 +256,8 @@ export type Particle = {
 	ElapsedTime: number,
 	
 	_Class: "BasePart" | "Model" | "Attachment",
+	_PrimaryPart: BasePart?,
+	_Bone: Bone?,
 	_Container: Container.Container,
 	_Cache: Cache.Cache?,
 	_Forces: {Force},
@@ -219,69 +283,19 @@ export type Particle = {
 	_isDestroyed: boolean
 }
 
-export type ParticleConfig = {
-	Color: Color3 | ColorSequence?,
-	Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
-	Reflectance: number | NumberSequence?,
-	Transparency: number | NumberSequence?,
-
-	Adornee: BasePart | Attachment | Bone?,
-	Directory: Instance?,
-	Template: BasePart | Model | Attachment?,
-	Lifetime: number?,
-	
-	Speed: number | NumberRange?,
-	Rotation: Vector3 | {NumberRange}?,
-	RotSpeed: Vector3?,
-	SpreadAngle: Vector2?,
-	
-	Acceleration: Vector3?,
-	FaceVelocity: boolean?,
-	LookAt: BasePart | Attachment | Camera | CFrame | Vector3?,
-	LookAngle: CFrame?,
-	LookStrength: number?,
-	
-	Drag: number?,
-	RotDrag: number?,
-	LockedToPart: boolean?,
-	IgnoreAdorneeRotation: boolean?,
-	VelocityInheritance: number?,
-	WindAffectsDrag: boolean?,
-	GravityInfluence: number?,
-	
-	CollisionsEnabled: boolean?,
-	CollisionParams: RaycastParams?,
-	Elasticity: number?,
-	Friction: number?,
-	
-	OnUpdate: ((
-		self: Particle,
-		cframe: CFrame,
-		velocity: Vector3,
-		size: Vector3 | number?
-		) -> (CFrame | false?, Vector3 | false?, Vector3 | number | false?)
-	)?,
-	
-	OnVisualUpdate: ((
-		self: Particle,
-		color: Color3?,
-		reflectance: number?,
-		transparency: number?
-		) -> (Color3 | false?, number | false?, number | false?)
-	)?,
-	
-	ParticleCullingEnabled: boolean?,
-	AdaptiveFramerateEnabled: boolean?,
-	Framerate: number?,
-	CacheEnabled: boolean?,
-}
-
 export type Force = {
-	ApplyAt: (self: Force, position: Vector3, velocity: Vector3, acceleration: Vector3, deltaTime: number) -> (Vector3, Vector3),
+	ApplyAt: (
+		self: Force,
+		position: Vector3,
+		velocity: Vector3,
+		acceleration: Vector3,
+		deltaTime: number,
+		alpha: number
+	) -> (Vector3, Vector3),
 	
 	Type: "Linear" | "Angular",
 	Origin: BasePart | Vector3,
-	Strength: number,
+	Strength: number | NumberSequence,
 	Radius: number,
 	RadiusLimitEnabled: boolean,
 	EasingStyle: Enum.EasingStyle | NumberSequence | ((alpha: number) -> number)?,
@@ -291,7 +305,7 @@ export type Force = {
 export type ForceConfig = {
 	Type: "Linear" | "Angular"?,
 	Origin: BasePart | Vector3,
-	Strength: number?,
+	Strength: number | NumberSequence?,
 	Radius: number?,
 	RadiusLimitEnabled: boolean?,
 	EasingStyle: Enum.EasingStyle | NumberSequence | ((alpha: number) -> number)?,

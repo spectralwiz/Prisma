@@ -1,4 +1,4 @@
--- Prisma v1.0.3 | A fast & customizable 3D particle emitter library for Roblox.
+-- Prisma v1.0.4 | A general-use 3D particle emitter library
 -- (TODO: thread link)
 -- @spectrawiz
 
@@ -17,26 +17,23 @@ local autoUpdateConnection: RBXScriptConnection?
 
 const Prisma = {}
 
---[=[ 
-	Returns a new emitter, which automatically emits particles over time.
+--[=[
+	Returns a new Emitter, which automatically emits particles over time.
 ]=]
-function Prisma.CreateEmitter(config: Types.EmitterConfig?): Types.Emitter
+function Prisma.newEmitter(config: Types.EmitterConfig?): Types.Emitter
 	return Emitter.new(config or {} :: Types.EmitterConfig)
 end
 
---[=[ 
+--[=[
 	Creates a new instance with attributes and the CollectionService tag "PrismaEmitter". 
-	Similarly to a 2D ParticleEmitter, this instance will automatically emit particles when parented to a BasePart or Attachment.
+	Similarly to a 2D ParticleEmitter, this instance will automatically emit particles while parented to a BasePart or Attachment which is a descendant of workspace.
 	
-	By default, some optional performance-related attributes are omitted for simplicity; Pass `true` to include them.
-	
-	The default values of attributes such as Size or Color can override the template instance's properties in potentially undesired ways;
-	Remove an unwanted attribute to use the template's respective property instead.
+	By default, some optional performance-related attributes are omitted for simplicity; Pass true to include them.
 ]=]
-function Prisma.CreateInstance(fullAttributes: boolean?): Folder
+function Prisma.newInstance(fullAttributes: boolean?): Folder
 	local config = Binder.Template:Clone()
 	
-	if not fullAttributes then
+	if fullAttributes ~= true then
 		config:SetAttribute("EmissionCullingEnabled", nil)
 		config:SetAttribute("AdaptiveEmissionEnabled", nil)
 		config:SetAttribute("MaxEmissionDistance", nil)
@@ -48,7 +45,7 @@ function Prisma.CreateInstance(fullAttributes: boolean?): Folder
 	return config
 end
 
---[=[ 
+--[=[
 	Emits particles at the specified area without creating a new emitter.
 	This is useful in cases where one would otherwise create and immediately destroy an emitter, such as one-off visual effects.
 ]=]
@@ -56,7 +53,7 @@ function Prisma.Emit(config: Types.EmitterConfig, cframe: CFrame?, size: Vector3
 	return Emitter.Emit(config :: Types.Emitter, 1, cframe, size)
 end
 
---[=[ 
+--[=[
 	Returns an array containing every emitter.
 ]=]
 function Prisma:GetEmitters(): {Types.Emitter}
@@ -83,7 +80,7 @@ function Prisma:IterEmitters(): () -> Types.Emitter?
 	end
 end
 
---[=[ 
+--[=[
 	Returns the Emitter object associated with the given instance, if it exists.
 	(Valid instances have the tag "PrismaEmitter")
 ]=]
@@ -159,7 +156,7 @@ function Prisma:ForEachParticleInRadius(position: Vector3, radius: number, callb
 	end)
 end
 
---[=[ 
+--[=[
 	Enables or disables the automatic simulation of emitters and particles.
 	If disabled, Update() will need to be called manually to advance the simulation.
 ]=]
@@ -178,7 +175,7 @@ function Prisma:SetAutoUpdateEnabled(enabled: boolean): ()
 	end
 end
 
---[=[ 
+--[=[
 	Sets the maximum number of particles that can exist at one time.
 	
 	If this limit is reached, emitters will no longer automatically emit particles.
@@ -197,7 +194,7 @@ function Prisma:SetMaxParticles(maxParticles: number): ()
 	end
 end
 
---[=[ 
+--[=[
 	Advances the simulation of all emitters and particles by the specified time, in seconds.
 	Prisma automatically runs this method each frame unless disabled via SetAutoUpdateEnabled(false).
 ]=]
