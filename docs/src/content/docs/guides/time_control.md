@@ -6,7 +6,7 @@ description: Time manipulation guide
 Prisma includes methods and properties which can be used to manipulate the simulation speed of particles on a global, per-emitter, or per-particle basis. These can be used to speed up, slow down, or even reverse the flow of particles, as well as immediately jump forwards or backwards in time.
 
 :::note
-Particles are not guaranteed to retrace their exact path when moving in reverse. Setting TimeScale to or calling :Update with a negative value will result in visual errors when combined with certain features such as collisions and forces.
+Particles are not guaranteed to retrace their exact path when moving in reverse. When combined with certain features such as collisions and forces, setting TimeScale to or calling :Update with a negative value can result in visual errors.
 :::
 
 ## Emitters & Particles

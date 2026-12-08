@@ -93,7 +93,7 @@ local emitter = Prisma.newEmitter({
 })
 ```
 
-Emitters created via scripts will persist forever unless cleaned up manually. Use [Emitter:Destroy()](../../api/emitter#destroy) to remove them:
+Emitters created via scripts will persist forever unless cleaned up manually. Make sure to call [Emitter:Destroy](../../api/emitter#destroy) once they are no longer needed:
 ```luau
 emitter:Destroy()
 ```
