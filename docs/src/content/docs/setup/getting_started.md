@@ -21,7 +21,7 @@ If using wally, add the following dependency to your `wally.toml` file:
 
 ```toml
 [dependencies]
-prisma = "spectralwiz/prisma@1.0.6"
+prisma = "spectralwiz/prisma@1.0.7"
 ```
 
 ## Usage

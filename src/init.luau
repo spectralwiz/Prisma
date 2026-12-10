@@ -1,4 +1,4 @@
--- Prisma v1.0.6 | A general-use 3D particle emitter library
+-- Prisma v1.0.7 | A general-use 3D particle emitter library
 -- https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516
 -- @spectrawiz
 
