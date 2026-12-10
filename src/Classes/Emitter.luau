@@ -34,6 +34,7 @@ const EMITTER_DEFAULTS = {
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 	
 	Color = nil,
+	Scale = nil,
 	Size = nil,
 	Reflectance = nil,
 	Transparency = nil,

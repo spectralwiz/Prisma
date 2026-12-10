@@ -108,7 +108,7 @@ local emitter = Prisma.newEmitter({
     Adornee = emitterPart,
     Rate = 10,
     Lifetime = 1,
-    Size = 1,
+    Scale = 1,
     Speed = 10
 })
 
@@ -157,7 +157,7 @@ local emitter = Prisma.newEmitter({
     Adornee = emitterPart,
     Rate = 10,
     Lifetime = 4,
-    Size = 0.5,
+    Scale = 0.5,
     Speed = 5,
 })
 
@@ -199,7 +199,7 @@ local emitter = Prisma.newEmitter({
     Adornee = emitterPart,
     Rate = 2,
     Lifetime = 3,
-    Size = 1,
+    Scale = 1,
     Speed = 15,
     Color = BrickColor.new("Cool yellow").Color,
     Transparency = NumberSequence.new(0, 1),
@@ -217,7 +217,7 @@ local subConfig: Types.EmitterConfig = {
     Amount = 5,
     Template = ReplicatedStorage.Particles.TrailParticle,
     Lifetime = emitter.Lifetime,
-    Size = 0.5,
+    Scale = 0.5,
     Speed = 0,
     Transparency = NumberSequence.new(0, 1),
 }

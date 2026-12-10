@@ -1,4 +1,4 @@
--- Prisma v1.0.5 | A general-use 3D particle emitter library
+-- Prisma v1.0.6 | A general-use 3D particle emitter library
 -- https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516
 -- @spectrawiz
 
@@ -132,7 +132,7 @@ function Prisma:ForEachParticleInBounds(cframe: CFrame, size: Vector3, callback:
 		local class = particle._Class
 		
 		if class == "Attachment" and Geometry.BoxSphereIntersection(cframe, size, particle.Position, particle._Radius)
-			or class ~= "Attachment" and Geometry.BoxIntersection(cframe, size, particle.CFrame, particle._VectorSize)
+			or class ~= "Attachment" and Geometry.BoxIntersection(cframe, size, particle.CFrame, particle._TotalSize)
 		then
 			callback(particle)
 		end
@@ -148,7 +148,7 @@ function Prisma:ForEachParticleInRadius(position: Vector3, radius: number, callb
 		local class = particle._Class
 		
 		if class == "Attachment" and Geometry.SphereIntersection(position, radius, particle.Position, particle._Radius)
-			or class ~= "Attachment" and Geometry.BoxSphereIntersection(particle.CFrame, particle._VectorSize, position, radius)
+			or class ~= "Attachment" and Geometry.BoxSphereIntersection(particle.CFrame, particle._TotalSize, position, radius)
 		then
 			callback(particle)
 		end

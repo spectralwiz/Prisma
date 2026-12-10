@@ -311,47 +311,47 @@ Particle.RotSpeed: Vector3
 
 The current angular velocity of the particle, in radians per second.
 
+### Scale
+
+```luau
+Emitter.Scale: number | NumberSequence?,
+```
+
+Applies a uniform multiplier to the size of the particle. This is the preferred way to resize [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model) or [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/Attachment) particles, but will function for any type.
+
+If [Size](#size) is also used, the properties will be multiplied together to calculate the final size of the particle. (For Model and Attachment particles, the highest value across the XYZ axes of Size is used as the multiplier.)
+
+```luau title="Examples"
+-- Doubles the size of the particle
+particle.Scale = 2
+
+-- Particle will interpolate from half to double the base size over its lifespan
+particle.Scale = NumberSequence.new(0.5, 2)
+```
+
 ### Size
 
 ```luau
-Particle.Size: Vector3 | number | NumberSequence | {number | NumberSequence}?
+Emitter.Size: Vector3 | {number | NumberSequence}?
 ```
 
-Determines the size of the particle, in studs, over its lifetime. Functions differently based on the type of [Instance](#instance):
+Determines the size of the particle, in studs, over its lifetime. BasePart particles are resized on individual axes, whereas for [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model) or [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/Attachment) particles the highest value across the XYZ axes is used as a multiplier to [Scale](#scale).
 
-- [BasePart](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): Sets the size of the part. Can be resized on individual axes.
-- [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model): Calls [:ScaleTo()](https://create.roblox.com/docs/en-us/reference/engine/classes/Model#ScaleTo) on the model.
-- [Attachment](https://create.roblox.com/docs/en-us/reference/engine/classes/Attachment): No effect, but can still be read by [OnVisualUpdate](#OnVisualUpdate) for custom logic.
+Can be any of the following types:
 
-Since [BasePart.Size](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart#Size) is a [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) and [Model.Scale](https://create.roblox.com/docs/en-us/reference/engine/classes/Model#Scale) is a `number`, Prisma will automatically convert the value of this property to whichever is appropriate when applying the transform. When converting a [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) to a number, the highest value across the three axes is used.
-
-This property likewise accepts several formats:
-
-- [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3) or `number`: The instance's size will be set to that value and remain constant over its lifespan.
-- [NumberSequence](https://create.roblox.com/docs/en-us/reference/engine/datatypes/NumberSequence): The instance's size will linearly interpolate through the sequence over its total lifetime.
+- [Vector3](https://create.roblox.com/docs/en-us/reference/engine/datatypes/Vector3): The instance's size will be set to the value and remain constant over its lifespan.
 - `table`: An array representing the X, Y, and Z axes, with each value remaining constant if it is a `number` or linearly interpolating if it is a [NumberSequence](https://create.roblox.com/docs/en-us/reference/engine/datatypes/NumberSequence).
 - `nil`: Will not modify size.
 
 ```luau title="Examples"
-local particle = Prisma.Emit({
-    EmitterCFrame = CFrame.new(0, 10, 0)
-})[1]
-
--- Applies as Vector3.new(1, 1, 1) for BaseParts, :ScaleTo(1) for Models
-particle.Size = 1
-
 -- Applies as Vector3.new(1, 5, 1) for BaseParts, :ScaleTo(5) for models
 particle.Size = Vector3.new(1, 5, 1)
-
--- BaseParts interpolate from Vector3.new(1, 1, 1) to Vector3.new(2, 2, 2) over their lifespan while Y remains at 1
--- Models scale from 1 to 2 over their lifespan
-particle.Size = NumberSequence.new(1, 2)
 
 -- BaseParts interpolate the X and Z axes from 1 to 5 over their lifespan
 -- Models scale from 1 to 5 over their lifespan
 particle.Size = {NumberSequence.new(1, 5), 1, NumberSequence.new(1, 5)}
 
--- Does not modify size
+-- Makes no modifications from the Template instance's size
 particle.Size = nil
 ```
 

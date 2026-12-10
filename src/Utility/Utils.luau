@@ -125,7 +125,7 @@ function Utils.PointOnColorSequence(sequence: ColorSequence | Color3, t: number)
 	return Color3.new()
 end
 
-function Utils.GetSizeVectorAt(size: number | Vector3 | NumberSequence | {NumberSequence | number}, at: number): Vector3
+function Utils.ConvertToSizeVectorAt(size: number | Vector3 | NumberSequence | {NumberSequence | number}, at: number): Vector3
 	if typeof(size) == "Vector3" then
 		return size
 	elseif typeof(size) == "number" then
@@ -144,7 +144,7 @@ function Utils.GetSizeVectorAt(size: number | Vector3 | NumberSequence | {Number
 	end
 end
 
-function Utils.GetScaleAt(scale: number | Vector3 | NumberSequence | {NumberSequence | number}, at: number): number
+function Utils.ConvertToScaleAt(scale: number | Vector3 | NumberSequence | {NumberSequence | number}, at: number): number
 	if typeof(scale) == "number" then
 		return scale
 	elseif typeof(scale) == "Vector3" then
@@ -177,7 +177,7 @@ function Utils.ConvertNumberSequence(sequence : number | NumberSequence): Number
 end
 
 function Utils.SimplifyVectorSequence(x: number | NumberSequence, y: number | NumberSequence, z: number | NumberSequence
-): number | NumberSequence | Vector3 | {number | NumberSequence}?
+): Vector3 | {number | NumberSequence}?
 	local function SimplifySequence(sequence: number | NumberSequence): number | NumberSequence
 		if typeof(sequence) == "number" then return sequence end
 		
@@ -202,14 +202,10 @@ function Utils.SimplifyVectorSequence(x: number | NumberSequence, y: number | Nu
 	y = SimplifySequence(y)
 	z = SimplifySequence(z)
 	
-	if x == y and y == z then
-		return x
+	if typeof(x) == "number" and typeof(y) == "number" and typeof(z) == "number" then
+		return Vector3.new(x, y, z)
 	else
-		if typeof(x) == "number" and typeof(y) == "number" and typeof(z) == "number" then
-			return Vector3.new(x, y, z)
-		else
-			return {x, y, z}
-		end
+		return {x, y, z}
 	end
 end
 

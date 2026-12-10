@@ -24,6 +24,7 @@ template:SetAttribute("ShapeInOut", EMITTER_DEFAULTS["ShapeInOut"])
 template:SetAttribute("ShapePartial", EMITTER_DEFAULTS["ShapePartial"])
 
 template:SetAttribute("Color", ColorSequence.new(Color3.new(1, 1, 1)))
+template:SetAttribute("Scale", NumberSequence.new(1))
 template:SetAttribute("SizeX", NumberSequence.new(1))
 template:SetAttribute("SizeY", NumberSequence.new(1))
 template:SetAttribute("SizeZ", NumberSequence.new(1))
@@ -95,12 +96,13 @@ function Binder.BindInstance(instance: Instance): Types.Emitter?
 			
 			if attribute == "Template" and value then
 				emitter:SetTemplate(value:Get())
-			elseif attribute == "SizeX" or attribute == "SizeY" or attribute == "SizeZ" then
+			elseif attribute == "Scale" or attribute == "SizeX" or attribute == "SizeY" or attribute == "SizeZ" then
 				local template = emitter.Template
 				local templateSize = if template:IsA("BasePart") then template.Size 
 					elseif template:IsA("Model") then Vector3.one * template:GetScale() 
 					else Vector3.zero
 				
+				emitter.Scale = instance:GetAttribute("Scale") or 1
 				emitter.Size = Utils.SimplifyVectorSequence(
 					instance:GetAttribute("SizeX") or templateSize.X,
 					instance:GetAttribute("SizeY") or templateSize.Y,

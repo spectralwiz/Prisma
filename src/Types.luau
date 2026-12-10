@@ -50,7 +50,8 @@ export type Emitter = {
 	ShapePartial: number,
 	
 	Color: Color3 | ColorSequence?,
-	Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
+	Scale: number | NumberSequence?,
+	Size: Vector3 | {number | NumberSequence}?,
 	Reflectance: number | NumberSequence?,
 	Transparency: number | NumberSequence?,
 	
@@ -145,7 +146,8 @@ export type EmitterConfig = {
 	MaxEmissionDistance: number?,
 	
 	Color: Color3 | ColorSequence?,
-	Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
+	Scale: number | NumberSequence?,
+	Size: Vector3 | {number | NumberSequence}?,
 	Reflectance: number | NumberSequence?,
 	Transparency: number | NumberSequence?,
 
@@ -213,7 +215,8 @@ export type Particle = {
 	
 	Instance: BasePart | Model | Attachment,
 	Color: Color3 | ColorSequence?,
-	Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
+	Scale: number | NumberSequence?,
+	Size: Vector3 | {number | NumberSequence}?,
 	Reflectance: number | NumberSequence?,
 	Transparency: number | NumberSequence?,
 	
@@ -287,17 +290,17 @@ export type Particle = {
 	_LastElapsedTime: number,
 	_LastCFrame: CFrame?,
 	_LastAdorneeCFrame: CFrame?,
-	_LastSize: Vector3 | number,
+	_LastSizeOrScale: Vector3 | number,
 	_LastColor: Color3?,
 	_LastReflectance: number?,
 	_LastTransparency: number?,
 	_LastCollisionRadius: number?,
 	
 	_NextUpdate: number,
-	_VectorSize: Vector3,
+	_TotalSize: Vector3,
+	_TotalScale: number?,
 	_Radius: number,
 	_BaseExtents: Vector3?,
-	_Scale: number?,
 	_VisualUpdateScheduled: boolean,
 	_isDestroyed: boolean
 }

@@ -32,7 +32,8 @@ type EmitterConfig = {
     MaxEmissionDistance: number?,
 
     Color: Color3 | ColorSequence?,
-    Size: Vector3 | number | NumberSequence | {number | NumberSequence}?,
+    Scale: number | NumberSequence?,
+    Size: Vector3 | {number | NumberSequence}?,
     Reflectance: number | NumberSequence?,
     Transparency: number | NumberSequence?,
 

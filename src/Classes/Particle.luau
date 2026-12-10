@@ -13,8 +13,8 @@ const Utils = require("../Utility/Utils")
 const GetCameraPosition = Utils.GetCameraPosition
 const GetCFrame = Utils.GetCFrame
 const GetPosition = Utils.GetPosition
-const GetSizeVectorAt = Utils.GetSizeVectorAt
-const GetScaleAt = Utils.GetScaleAt
+const ConvertToSizeVectorAt = Utils.ConvertToSizeVectorAt
+const ConvertToScaleAt = Utils.ConvertToScaleAt
 const ConvertNumberSequence = Utils.ConvertNumberSequence
 const PointOnNumberSequence = Utils.PointOnNumberSequence
 const PointOnColorSequence = Utils.PointOnColorSequence
@@ -84,6 +84,12 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 	end
 	
 	-- Randomize properties
+	
+	local scale = config.Scale
+
+	if typeof(scale) == "NumberSequence" then
+		scale = ConvertNumberSequence(scale)
+	end
 	
 	local size = config.Size
 	
@@ -205,13 +211,14 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 	local color0 = config.Color and PointOnColorSequence(config.Color, 0)
 	local reflectance0 = reflectance and PointOnNumberSequence(reflectance, 0)
 	local transparency0 = transparency and PointOnNumberSequence(transparency, 0)
-	local vectorSize, radius
-	local baseExtents, scale, originalProperties
+	local scale0 = scale and PointOnNumberSequence(scale, 0) or 1
+	local totalSize, totalScale, radius
+	local baseExtents, originalProperties
 	local primaryPart, bone
 	
 	if class == "BasePart" then
-		vectorSize = size and GetSizeVectorAt(size, 0) or template.Size
-		radius = (vectorSize / 2).Magnitude
+		totalSize = (size and ConvertToSizeVectorAt(size, 0) or template.Size) * scale0
+		radius = (totalSize / 2).Magnitude
 		bone = instance:FindFirstChildOfClass("Bone")
 		
 		instance.Anchored = true
@@ -223,13 +230,14 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 		instance.Color = color0 or template.Color
 		instance.Reflectance = reflectance0 or template.Reflectance
 		instance.Transparency = transparency0 or template.Transparency
-		instance.Size = vectorSize
+		instance.Size = totalSize
+		instance.CollisionGroup = "PrismaParticle"
 	elseif class == "Model" then
-		scale = math.max(size and GetScaleAt(size, 0) or (template :: Model):GetScale(), 0.01)
-		instance:ScaleTo(scale)
-		vectorSize = instance:GetExtentsSize()
-		radius = (vectorSize / 2).Magnitude
-		baseExtents = vectorSize / scale
+		totalScale = (size and ConvertToScaleAt(size, 0) or (template :: Model):GetScale()) * scale0
+		instance:ScaleTo(math.max(totalScale, 0.01))
+		totalSize = instance:GetExtentsSize()
+		radius = (totalSize / 2).Magnitude
+		baseExtents = totalSize / totalScale
 		primaryPart = instance.PrimaryPart
 		bone = primaryPart:FindFirstChildOfClass("Bone")
 		
@@ -250,7 +258,8 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 			part.CanQuery = false
 			part.AudioCanCollide = false
 			part.CastShadow = false
-
+			part.CollisionGroup = "PrismaParticle"
+			
 			if bone and part == primaryPart then continue end
 			
 			part.Color = color0 or baseColor
@@ -266,8 +275,9 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 			end
 		end
 	else
-		radius = size and GetScaleAt(size, 0) or 0
-		vectorSize = Vector3.one * radius * 2
+		totalScale = (size and ConvertToScaleAt(size, 0) or 0) * scale0
+		radius = totalScale
+		totalSize = Vector3.one * radius * 2
 	end
 	
 	-- Object
@@ -275,6 +285,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 	local self = setmetatable({
 		Instance = instance,
 		Color = config.Color,
+		Scale = scale,
 		Size = size,
 		Reflectance = reflectance,
 		Transparency = transparency,
@@ -333,17 +344,17 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 		_LastElapsedTime = 0,
 		_LastCFrame = nil,
 		_LastAdorneeCFrame = adorneePart and adorneePart.CFrame,
-		_LastSize = class == "BasePart" and vectorSize or scale,
+		_LastSizeOrScale = class == "BasePart" and totalSize or totalScale,
 		_LastColor = color0,
 		_LastReflectance = reflectance0,
 		_LastTransparency = transparency0,
 		_LastCollisionRadius = nil,
 		
 		_NextUpdate = 0,
-		_VectorSize = vectorSize,
+		_TotalSize = totalSize,
+		_TotalScale = totalScale,
 		_Radius = radius,
 		_BaseExtents = baseExtents,
-		_Scale = scale,
 		_VisualUpdateScheduled = false,
 		_isDestroyed = false
 	}, Particle) :: Types.Particle
@@ -352,7 +363,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 		if primaryPart then
 			instance:PivotTo(cframe)
 		end
-
+		
 		bone.WorldCFrame = CFrame.new()
 	end
 	
@@ -363,7 +374,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 	end
 	
 	if not self._isInViewportFrame then
-		self._Node = State.ParticleOctree:AddNode(self, cframe, vectorSize)
+		self._Node = State.ParticleOctree:AddNode(self, cframe, totalSize)
 	end
 	
 	for _, particle in State.Particles do
@@ -406,7 +417,7 @@ function Particle.MoveTo(self: Types.Particle, cframe: CFrame): ()
 	self.Position = cframe.Position
 	
 	if self._Node then
-		State.ParticleOctree:UpdateNode(self._Node, cframe, self._VectorSize)
+		State.ParticleOctree:UpdateNode(self._Node, cframe, self._TotalSize)
 	end
 end
 
@@ -514,12 +525,27 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 		cframe += velocity * step
 	end
 	
-	-- Collisions
+	-- Size
 	
 	local class = self._Class
-	local size = self.Size
-	size = size and (class == "BasePart" and GetSizeVectorAt(size, alpha) or GetScaleAt(size, alpha))
-	local vectorSize, radius = self._VectorSize, self._Radius
+	local size = self.Size and ConvertToSizeVectorAt(self.Size, alpha)
+	local scale = self.Scale and PointOnNumberSequence(self.Scale, alpha)
+	
+	if size or scale then
+		self._TotalSize = (size or Vector3.one) * (scale or 1)
+		
+		if class ~= "BasePart" then
+			self._TotalScale = (size and ConvertToScaleAt(size, 0) or 1) * (scale or 1)
+		end
+		
+		if class == "Attachment" then
+			self._Radius = self._TotalScale :: number
+		else
+			self._Radius = (self._TotalSize / 2).Magnitude
+		end
+	end
+	
+	-- Collisions
 	
 	if self.CollisionsEnabled then
 		local params = self.CollisionParams or defaultParams
@@ -529,14 +555,13 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 		local length = math.min(diff.Magnitude, 10240)
 		local collisionRadius
 		
-		if class == "Attachment" then
-			collisionRadius = math.min(size :: number or radius, 1024)
+		if class == "Attachment" or class == "Model" then
+			collisionRadius = math.min(self._Radius, 1024)
 		else
-			local nextSize = size :: Vector3 or vectorSize
-			collisionRadius = math.min(math.max(nextSize.X, nextSize.Y, nextSize.Z) / 2, 1024)
+			collisionRadius = math.min(math.max(self._TotalSize.X, self._TotalSize.Y, self._TotalSize.Z) / 2, 1024)
 		end
 		
-		local ratio = (collisionRadius / (self._LastCollisionRadius or collisionRadius)) - 1
+		local ratio = (collisionRadius / (self._LastCollisionRadius or 1)) - 1
 		params.SizeGradient = ratio
 		
 		while length > 0 do
@@ -592,38 +617,31 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 	-- Events
 	
 	if self.OnUpdate then
-		local newCFrame, newVelocity, newSize = self:OnUpdate(cframe, velocity, size)
+		local nextSize = if class == "BasePart" then self._TotalSize else self._TotalScale
+		local newCFrame, newVelocity, newSizeOrScale = self:OnUpdate(cframe, velocity, nextSize)
 		cframe = newCFrame or cframe
 		velocity = newVelocity or velocity
-		size = newSize or size
+		
+		-- Recalculate size
+		
+		if newSizeOrScale ~= nextSize then
+			self._TotalSize = (size or Vector3.one) * (scale or 1)
+			
+			if class ~= "BasePart" then
+				self._TotalScale = (size and ConvertToScaleAt(size, 0) or 1) * (scale or 1)
+			end
+			
+			if class == "Attachment" then
+				self._Radius = self._TotalScale :: number
+			else
+				self._Radius = (self._TotalSize / 2).Magnitude
+			end
+		end
 	end
 	
 	self.CFrame = cframe
 	self.Position = cframe.Position
 	self.Velocity = velocity
-	
-	-- Size
-	
-	if size then
-		if class == "BasePart" then
-			vectorSize = GetSizeVectorAt(size, alpha)
-			radius = (vectorSize / 2).Magnitude
-		else
-			local scale = GetScaleAt(size, alpha)
-
-			if class == "Model" then
-				self._Scale = scale
-				vectorSize = self._BaseExtents :: Vector3 * scale
-				radius = (vectorSize / 2).Magnitude
-			elseif class == "Attachment" then
-				radius = scale
-				vectorSize = Vector3.one * radius * 2
-			end
-		end
-		
-		self._VectorSize = vectorSize
-		self._Radius = radius
-	end
 	
 	-- Schedule updates
 	
@@ -632,7 +650,7 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 	
 	if cameraPos and max < min then
 		local distance = (cameraPos - cframe.Position).Magnitude
-		local scale = math.max(1, math.sqrt(radius * 2 + math.sqrt(velocity.Magnitude)))
+		local scale = math.max(1, math.sqrt(self._Radius * 2 + math.sqrt(velocity.Magnitude)))
 		local alpha = distance / scale / MIN_FPS_DISTANCE
 		self._NextUpdate = now + math.clamp(min * alpha, max, min)
 	else
@@ -640,7 +658,7 @@ function Particle.Update(self: Types.Particle, deltaTime: number, _ignoreTimeSca
 	end
 	
 	if self._Node then
-		State.ParticleOctree:UpdateNode(self._Node, cframe, vectorSize)
+		State.ParticleOctree:UpdateNode(self._Node, cframe, self._TotalSize)
 	end
 	
 	self._VisualUpdateScheduled = true
@@ -660,14 +678,14 @@ function Particle.VisualUpdate(self: Types.Particle): ()
 	
 	local class = self._Class
 	local instance = self.Instance :: any
-	local vectorSize, scale = self._VectorSize, self._Scale
+	local totalSize, totalScale, lastSize = self._TotalSize, self._TotalScale, self._LastSizeOrScale
 	
-	if class == "BasePart" and self._LastSize ~= vectorSize then
-		instance.Size = vectorSize
-		self._LastSize = vectorSize
-	elseif class == "Model" and self._LastSize ~= scale then
-		instance:ScaleTo(scale)
-		self._LastSize = scale :: number
+	if class == "BasePart" and lastSize ~= totalSize then
+		instance.Size = totalSize
+		self._LastSizeOrScale = totalSize
+	elseif class == "Model" and lastSize ~= totalScale then
+		instance:ScaleTo(math.max(totalScale :: number, 0.01))
+		self._LastSizeOrScale = totalScale :: number
 	end
 	
 	-- Visual properties
