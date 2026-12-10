@@ -1,9 +1,8 @@
--- Prisma v1.0.4 | A general-use 3D particle emitter library
--- (TODO: thread link)
+-- Prisma v1.0.5 | A general-use 3D particle emitter library
+-- https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516
 -- @spectrawiz
 
 --!strict
-
 const RunService = game:GetService("RunService")
 
 const State = require("@self/State")
@@ -15,7 +14,7 @@ const Geometry = require("@self/Utility/Geometry")
 
 local autoUpdateConnection: RBXScriptConnection?
 
-const Prisma = {}
+const Prisma = {} :: Types.Prisma
 
 --[=[
 	Returns a new Emitter, which automatically emits particles over time.
@@ -237,12 +236,12 @@ end
 Prisma.ParticleAdded = State.ParticleAdded
 Prisma.ParticleRemoved = State.ParticleRemoved
 
-if RunService:IsRunning() then
-	if RunService:IsServer() and not RunService:IsRunMode() then
-		warn("[Prisma]: Module was required on the server and may not function correctly! It should be used on the client only.")
+if not State.IsPlugin then
+	if RunService:IsRunning() and not RunService:IsServer() then
+		Prisma:SetAutoUpdateEnabled(true)
+	else
+		warn("[Prisma]: Module was required on the server and will not run emitters! It should be used on the client only.")
 	end
-	
-	Prisma.SetAutoUpdateEnabled(Prisma :: any, State.AutoUpdateEnabled)
 end
 
 return Prisma

@@ -1,6 +1,6 @@
 --!strict
 
-const Container = require("./Container")
+const Container = require("../Container")
 
 type Container = Container.Container
 

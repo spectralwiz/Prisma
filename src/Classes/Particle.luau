@@ -6,7 +6,7 @@ const State = require("../State")
 const Types = require("../Types")
 const Force = require("../Classes/Force")
 const Container = require("../Utility/Container")
-const Cache = require("../Utility/Cache")
+const Cache = require("../Utility/Container/Cache")
 const Signal = require("../Utility/Signal")
 const Utils = require("../Utility/Utils")
 
@@ -162,7 +162,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 	
 	if adornee then
 		adorneePart = if adornee:IsA("BasePart") then adornee 
-			elseif (adornee:IsA("Attachment") or adornee:IsA("Bone")) then adornee:FindFirstAncestorWhichIsA("BasePart") :: BasePart
+			elseif adornee:IsA("Attachment") then adornee:FindFirstAncestorWhichIsA("BasePart") :: BasePart
 			else nil
 		
 		local velocityInheritance = config.VelocityInheritance or 0
@@ -230,9 +230,9 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 		vectorSize = instance:GetExtentsSize()
 		radius = (vectorSize / 2).Magnitude
 		baseExtents = vectorSize / scale
-		
 		primaryPart = instance.PrimaryPart
 		bone = primaryPart:FindFirstChildOfClass("Bone")
+		
 		local hasJoints = #primaryPart:GetJoints() > 0
 		
 		if cache then
@@ -250,7 +250,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 			part.CanQuery = false
 			part.AudioCanCollide = false
 			part.CastShadow = false
-			
+
 			if bone and part == primaryPart then continue end
 			
 			part.Color = color0 or baseColor
@@ -352,7 +352,7 @@ function Particle.new(cframe: CFrame, config: Types.EmitterConfig): Types.Partic
 		if primaryPart then
 			instance:PivotTo(cframe)
 		end
-		
+
 		bone.WorldCFrame = CFrame.new()
 	end
 	

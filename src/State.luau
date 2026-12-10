@@ -4,7 +4,10 @@ const Types = require("./Types")
 const Signal = require("./Utility/Signal")
 const Octree = require("./Utility/Octree")
 
-const State = {
+local prismaParent = script.Parent.Parent
+
+return {
+	IsPlugin = prismaParent and prismaParent.Name == "PrismaPlugin",
 	AutoUpdateEnabled = true,
 	MaxParticles = 10000,
 	ParticleCount = 0,
@@ -18,5 +21,3 @@ const State = {
 	Emitters = {} :: {[number]: Types.Emitter},
 	TaggedInstances = {} :: {[Instance]: Types.Emitter}
 }
-
-return State

@@ -7,7 +7,7 @@ const Types = require("../Types")
 const Particle = require("./Particle")
 const Force = require("./Force")
 const Container = require("../Utility/Container")
-const Cache = require("../Utility/Cache")
+const Cache = require("../Utility/Container/Cache")
 const Frustum = require("../Utility/Frustum")
 const Geometry = require("../Utility/Geometry")
 const Signal = require("../Utility/Signal")
@@ -272,8 +272,10 @@ end
 	Destroys all particles that originate from this emitter.
 ]=]
 function Emitter.Clear(self: Types.Emitter): ()
-	for _, particle in self._Particles do
-		particle:Destroy()
+	local particles = self._Particles
+	
+	for i = #particles, 1, -1 do
+		particles[i]:Destroy()
 	end
 end
 

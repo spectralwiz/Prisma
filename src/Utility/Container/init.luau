@@ -28,7 +28,8 @@ function Container.new(parent: Instance?): Container
 	
 	if not container then
 		local folder = Instance.new("Folder")
-		folder.Name = "PrismaContainer"
+		folder.Name = "_PrismaContainer"
+		folder.Archivable = false -- Don't save containers or their descendants
 		folder.Parent = parent
 		
 		container = setmetatable({

@@ -4,7 +4,7 @@
 
 **A general-purpose 3D particle emitter library**
 
-**[Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma) | [Devforum](https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516) | [Documentation](https://spectralwiz.github.io/Prisma/)**
+**[Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma) | [Plugin](https://create.roblox.com/store/asset/96570369716209/Prisma) [Devforum](https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516) | [Documentation](https://spectralwiz.github.io/Prisma/)**
 
 </div>
 
@@ -46,7 +46,9 @@ These features can also be configured on a per-emitter or per-particle basis as 
 
 ## Installation
 
-The Prisma module can be downloaded from the [Releases](https://github.com/spectralwiz/Prisma/releases) page or the [Roblox Creator Store](). Insert the downloaded model anywhere within ReplicatedStorage.
+The Prisma module can be downloaded from the [Releases](https://github.com/spectralwiz/Prisma/releases) page or the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Insert the downloaded model anywhere within ReplicatedStorage.
+
+An optional plugin is available on the [Roblox Creator Store](https://create.roblox.com/store/asset/96570369716209/Prisma). This plugin makes it easier to design attribute-based emitters by including shortcuts to insert new emitters as well as the ability to preview emitters in edit mode.
 
 ### Wally
 
@@ -54,7 +56,7 @@ Add the following dependency to your `wally.toml` file:
 
 ```toml
 [dependencies]
-prisma = "spectralwiz/prisma@1.0.4"
+prisma = "spectralwiz/prisma@1.0.5"
 ```
 
 ## Usage

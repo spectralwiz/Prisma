@@ -1,7 +1,7 @@
 [package]
 name = "spectralwiz/prisma"
-description = "A fast & customizable 3D particle emitter library for Roblox."
-version = "1.0.4"
+description = "A general-purpose 3D particle emitter library for Roblox."
+version = "1.0.5"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 license = "MIT"

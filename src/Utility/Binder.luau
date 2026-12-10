@@ -76,7 +76,9 @@ template:AddTag("PrismaEmitter")
 
 const Binder = {}
 
-function Binder.BindObject(instance: Instance): Types.Emitter
+function Binder.BindInstance(instance: Instance): Types.Emitter?
+	if State.TaggedInstances[instance] then return nil end
+	
 	local emitter = Emitter.fromInstance(instance)
 	local connections = emitter._Connections
 	
@@ -146,7 +148,7 @@ function Binder.BindObject(instance: Instance): Types.Emitter
 	return emitter
 end
 
-function Binder.UnbindObject(instance: Instance): ()
+function Binder.UnbindInstance(instance: Instance): ()
 	local emitter = State.TaggedInstances[instance]
 	
 	if emitter then
@@ -155,15 +157,18 @@ function Binder.UnbindObject(instance: Instance): ()
 	end
 end
 
+Binder.EMITTER_TAG = EMITTER_TAG
 Binder.Template = template
 
-if RunService:IsRunning() then
+local prismaParent = script.Parent.Parent
+
+if RunService:IsRunning() and not RunService:IsServer() and not State.IsPlugin then
 	for _, instance in CollectionService:GetTagged(EMITTER_TAG) do
-		Binder.BindObject(instance)
+		Binder.BindInstance(instance)
 	end
 
-	CollectionService:GetInstanceAddedSignal(EMITTER_TAG):Connect(Binder.BindObject)
-	CollectionService:GetInstanceRemovedSignal(EMITTER_TAG):Connect(Binder.UnbindObject)
+	CollectionService:GetInstanceAddedSignal(EMITTER_TAG):Connect(Binder.BindInstance)
+	CollectionService:GetInstanceRemovedSignal(EMITTER_TAG):Connect(Binder.UnbindInstance)
 end
 
 return Binder

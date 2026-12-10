@@ -1,9 +1,28 @@
 --!strict
 
 const Container = require("./Utility/Container")
-const Cache = require("./Utility/Cache")
+const Cache = require("./Utility/Container/Cache")
 const Signal = require("./Utility/Signal")
 const Octree = require("./Utility/Octree")
+
+export type Prisma = {
+	newEmitter: (config: EmitterConfig?) -> Emitter,
+	newInstance: (fullAttributes: boolean?) -> Folder,
+	Emit: (self: Prisma, config: EmitterConfig, cframe: CFrame?, size: Vector3?) -> {Particle},
+	GetEmitters: (self: Prisma) -> {Emitter},
+	IterEmitters: (self: Prisma) -> () -> Emitter?,
+	GetEmitterFromInstance: (self: Prisma, instance: Instance) -> Emitter?,
+	GetParticles: (self: Prisma) -> {Particle},
+	IterParticles: (self: Prisma) -> () -> Particle?,
+	ForEachParticleInBounds: (self: Prisma, cframe: CFrame, size: Vector3, callback: (Particle) -> ()) -> (),
+	ForEachParticleInRadius: (self: Prisma, position: Vector3, radius: number, callback: (Particle) -> ()) -> (),
+	SetAutoUpdateEnabled: (self: Prisma, enabled: boolean) -> (),
+	SetMaxParticles: (self: Prisma, maxParticles: number) -> (),
+	Update: (self: Prisma, deltaTime: number) -> (),
+	
+	ParticleAdded: Signal<Particle>,
+	ParticleRemoved: Signal<Particle>,
+}
 
 export type Emitter = {
 	Emit: (self: Emitter, particleCount: number?, _cframe: CFrame?, _size: Vector3?, _step: number?) -> {Particle},

@@ -7,19 +7,21 @@ description: Guide to Prisma setup
 
 ___
 
+### Plugin
+
+An optional plugin is available on the [Roblox Creator Store](https://create.roblox.com/store/asset/96570369716209/Prisma). This plugin makes it easier to design instance-based emitters by including shortcuts to insert new emitters as well as the ability to preview emitters in edit mode.
+
 ### Roblox Model
 
-The Prisma module can be downloaded from the [Github Releases](https://github.com/spectralwiz/Prisma/releases) page or the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Insert the downloaded model anywhere within ReplicatedStorage.
+The Prisma module can be inserted via the plugin, downloaded from the [Github Releases](https://github.com/spectralwiz/Prisma/releases) page, or inserted from the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Place the module anywhere within ReplicatedStorage.
 
 ### Wally
-
-___
 
 If using wally, add the following dependency to your `wally.toml` file:
 
 ```toml
 [dependencies]
-prisma = "spectralwiz/prisma@1.0.4"
+prisma = "spectralwiz/prisma@1.0.5"
 ```
 
 ## Usage
@@ -38,7 +40,11 @@ This is required for Prisma to function, regardless of how you choose to create 
 
 ___
 
-Run the following script in the studio command bar (changing the require path as necessary) to generate a preset instance via [Prisma.newInstance](../../api/prisma#newInstance):
+If you are using the Prisma plugin, you can simply click the plugin icon and select "New Emitter" to create an instance-based emitter:
+
+![Using the plugin to create a new emitter](../../../assets/plugin_insert.png)
+
+Alternatively, run the following script in the studio command bar (changing the require path as necessary) to generate a preset instance via [Prisma.newInstance](../../api/prisma#newInstance):
 
 ```luau
 require("@game/ReplicatedStorage/Prisma").newInstance().Parent = workspace
@@ -62,7 +68,7 @@ The [Template](../../api/emitter#template) property functions as a base that you
 
 - [BasePart](https://create.roblox.com/docs/en-us/reference/engine/classes/BasePart): Any class of part, including [MeshParts](https://create.roblox.com/docs/en-us/reference/engine/classes/MeshPart). The most straightforward particle type.
     - If the part has a [Bone](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone) child, the particle will be moved via [Bone.Transform](https://create.roblox.com/docs/en-us/reference/engine/classes/Bone#Transform).
-        - This is faster than setting the part's CFrame, but requires the instance to be a MeshPart weighted to the bone.
+        - This is faster than setting the part's CFrame, but requires the instance to be a MeshPart weighted to the bone. Do note that resizing the particle can trigger expensive FastCluster updates.
 - [Model](https://create.roblox.com/docs/en-us/reference/engine/classes/Model): A model containing multiple parts. Visual properties such as [Color](../../api/emitter#color) will affect all BaseParts within the model.
     - The model **must** have a defined PrimaryPart or Prisma will throw an error!
     - Additionally, all parts must be connected (ideally to the PrimaryPart) via weld constraints or Motor6Ds for the particle to move properly.
