@@ -4,7 +4,7 @@
 
 **A general-purpose 3D particle emitter library**
 
-**[Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma) | [Plugin](https://create.roblox.com/store/asset/96570369716209/Prisma) [Devforum](https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516) | [Documentation](https://spectralwiz.github.io/Prisma/)**
+**[Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma) | [Plugin](https://create.roblox.com/store/asset/96570369716209/Prisma) | [Devforum](https://devforum.roblox.com/t/prisma-3d-particle-emitters/5022516) | [Documentation](https://spectralwiz.github.io/Prisma/)**
 
 </div>
 

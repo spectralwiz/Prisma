@@ -13,7 +13,7 @@ An optional plugin is available on the [Roblox Creator Store](https://create.rob
 
 ### Roblox Model
 
-The Prisma module can be inserted via the plugin, downloaded from the [Github Releases](https://github.com/spectralwiz/Prisma/releases) page, or inserted from the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Place the module anywhere within ReplicatedStorage.
+The Prisma module can be inserted via the plugin or downloaded from either the [Github Releases](https://github.com/spectralwiz/Prisma/releases) page or the [Roblox Creator Store](https://create.roblox.com/store/asset/119286992194871/Prisma). Place the module anywhere within ReplicatedStorage.
 
 ### Wally
 
